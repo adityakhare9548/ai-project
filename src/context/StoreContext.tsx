@@ -1,0 +1,760 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  CartItem,
+  MenuItem,
+  NotificationItem,
+  Order,
+  OrderStatus,
+  PaymentMethod,
+  PickupCounter,
+  Role,
+  StaffMember,
+  StudentSummary,
+  User,
+} from '../types';
+import {
+  DEMO_USERS,
+  PROMO_CODES,
+  SEED_COUNTERS,
+  SEED_MENU,
+  SEED_ORDERS,
+  SEED_STAFF,
+  SEED_STUDENTS,
+} from '../data/seed';
+
+const STORAGE_KEY = 'queuebit_state_v1';
+
+interface PersistedState {
+  user: User | null;
+  menu: MenuItem[];
+  orders: Order[];
+  counters: PickupCounter[];
+  cart: CartItem[];
+  favourites: string[];
+  notifications: NotificationItem[];
+  staff: StaffMember[];
+  students: StudentSummary[];
+  tokenSeq: number;
+  promoCode: string;
+}
+
+const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: 'n1',
+    title: 'Token QB-103 is Preparing',
+    message: 'Your Signature Cold Coffee & Samosa are being prepared at Brew & Chill 03.',
+    type: 'order',
+    read: false,
+    createdAt: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'n2',
+    title: 'Flash Offer: CAMPUS20',
+    message: 'Enjoy 20% off on orders above ₹120 between 2 PM – 5 PM today.',
+    type: 'promo',
+    read: false,
+    createdAt: new Date(Date.now() - 40 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'n3',
+    title: 'Express Counter Fast Lane',
+    message: 'Counter C-01 has under 6 mins wait time right now.',
+    type: 'queue',
+    read: true,
+    createdAt: new Date(Date.now() - 95 * 60 * 1000).toISOString(),
+  },
+];
+
+function loadInitialState(): PersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        user: parsed.user ?? null,
+        menu: Array.isArray(parsed.menu) && parsed.menu.length ? parsed.menu : SEED_MENU,
+        orders: Array.isArray(parsed.orders) && parsed.orders.length ? parsed.orders : SEED_ORDERS,
+        counters:
+          Array.isArray(parsed.counters) && parsed.counters.length ? parsed.counters : SEED_COUNTERS,
+        cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+        favourites: Array.isArray(parsed.favourites) ? parsed.favourites : ['m1', 'm7', 'm15'],
+        notifications: Array.isArray(parsed.notifications)
+          ? parsed.notifications
+          : DEFAULT_NOTIFICATIONS,
+        staff: Array.isArray(parsed.staff) ? parsed.staff : SEED_STAFF,
+        students: Array.isArray(parsed.students) ? parsed.students : SEED_STUDENTS,
+        tokenSeq: typeof parsed.tokenSeq === 'number' ? parsed.tokenSeq : 106,
+        promoCode: typeof parsed.promoCode === 'string' ? parsed.promoCode : '',
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return {
+    user: DEMO_USERS[0], // Pre-signed in as demo student so every dashboard feels alive immediately
+    menu: SEED_MENU,
+    orders: SEED_ORDERS,
+    counters: SEED_COUNTERS,
+    cart: [],
+    favourites: ['m1', 'm7', 'm15'],
+    notifications: DEFAULT_NOTIFICATIONS,
+    staff: SEED_STAFF,
+    students: SEED_STUDENTS,
+    tokenSeq: 106,
+    promoCode: '',
+  };
+}
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type: 'success' | 'info' | 'warning';
+}
+
+interface StoreContextValue {
+  user: User | null;
+  menu: MenuItem[];
+  orders: Order[];
+  counters: PickupCounter[];
+  cart: CartItem[];
+  favourites: string[];
+  notifications: NotificationItem[];
+  staff: StaffMember[];
+  students: StudentSummary[];
+  promoCode: string;
+  cartDrawerOpen: boolean;
+  setCartDrawerOpen: (open: boolean) => void;
+  toasts: ToastMessage[];
+  dismissToast: (id: string) => void;
+  showToast: (message: string, type?: ToastMessage['type']) => void;
+
+  // Auth
+  loginDemo: (email: string, role?: Role) => { ok: boolean; user?: User; error?: string };
+  registerDemo: (data: {
+    name: string;
+    email: string;
+    studentId: string;
+    department: string;
+    phone?: string;
+  }) => { ok: boolean; user: User };
+  logout: () => void;
+  updateProfile: (patch: Partial<User>) => void;
+
+  // Menu & Favs
+  toggleFavourite: (itemId: string) => void;
+  toggleItemAvailability: (itemId: string) => void;
+  updateItemStock: (itemId: string, stock: number) => void;
+  addMenuItem: (item: Omit<MenuItem, 'id' | 'rating' | 'reviewCount'>) => void;
+  deleteMenuItem: (itemId: string) => void;
+
+  // Cart
+  addToCart: (itemId: string, quantity?: number, note?: string) => void;
+  updateCartQuantity: (itemId: string, quantity: number) => void;
+  removeFromCart: (itemId: string) => void;
+  clearCart: () => void;
+  applyPromoCode: (code: string) => { ok: boolean; message: string };
+  removePromoCode: () => void;
+  cartSummary: {
+    count: number;
+    subtotal: number;
+    discount: number;
+    gst: number;
+    total: number;
+    appliedPromo: (typeof PROMO_CODES)[number] | null;
+    estPrepTime: number;
+  };
+
+  // Orders & Queue
+  placeOrder: (params: {
+    studentName: string;
+    studentId: string;
+    counterId: string;
+    paymentMethod: PaymentMethod;
+    notes?: string;
+  }) => Order;
+  reorder: (orderId: string) => void;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  advanceOrderStatus: (orderId: string) => void;
+  setCounterStatus: (counterId: string, status: PickupCounter['status']) => void;
+  advanceCounterServing: (counterId: string) => void;
+  getQueueMetrics: (orderId?: string) => {
+    totalPending: number;
+    currentServingToken: string;
+    peopleAhead: number;
+    estimatedWaitMinutes: number;
+    avgCampusWait: number;
+  };
+
+  // Notifications
+  markAllNotificationsRead: () => void;
+  markNotificationRead: (id: string) => void;
+
+  // Staff Admin
+  addStaffMember: (member: Omit<StaffMember, 'id' | 'ordersHandled'>) => void;
+  removeStaffMember: (id: string) => void;
+  toggleStaffStatus: (id: string) => void;
+}
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+const STATUS_FLOW: OrderStatus[] = [
+  'Order Placed',
+  'Confirmed',
+  'Preparing',
+  'Ready for Pickup',
+  'Completed',
+];
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PersistedState>(loadInitialState);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [state]);
+
+  const showToast = (message: string, type: ToastMessage['type'] = 'success') => {
+    const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  };
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const pushNotification = (
+    title: string,
+    message: string,
+    type: NotificationItem['type'] = 'order'
+  ) => {
+    const notif: NotificationItem = {
+      id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      title,
+      message,
+      type,
+      read: false,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, notifications: [notif, ...prev.notifications].slice(0, 25) }));
+  };
+
+  const loginDemo = (email: string, role?: Role) => {
+    const normalized = email.trim().toLowerCase();
+    let matched = DEMO_USERS.find((u) => u.email.toLowerCase() === normalized);
+    if (!matched && role) {
+      matched = DEMO_USERS.find((u) => u.role === role);
+    }
+    if (!matched) {
+      matched = {
+        id: `u-${Date.now()}`,
+        name: normalized.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Campus Student',
+        email: normalized,
+        role: role || 'student',
+        studentId: 'CS2025-101',
+        department: 'Computer Science',
+        phone: '+91 98765 00000',
+        avatarInitials: (normalized[0] || 'S').toUpperCase() + (normalized[1] || 'T').toUpperCase(),
+        joinedAt: new Date().toISOString().slice(0, 10),
+        prefs: { orderUpdates: true, promoAlerts: true, queueReminders: true },
+      };
+    }
+    setState((prev) => ({ ...prev, user: matched! }));
+    showToast(`Welcome back, ${matched.name}!`, 'success');
+    return { ok: true, user: matched };
+  };
+
+  const registerDemo = (data: {
+    name: string;
+    email: string;
+    studentId: string;
+    department: string;
+    phone?: string;
+  }) => {
+    const parts = data.name.trim().split(/\s+/);
+    const initials = (parts[0]?.[0] || 'S') + (parts[1]?.[0] || parts[0]?.[1] || 'T');
+    const newUser: User = {
+      id: `u-${Date.now()}`,
+      name: data.name.trim(),
+      email: data.email.trim().toLowerCase(),
+      role: 'student',
+      studentId: data.studentId.trim() || `QB2025-${Math.floor(100 + Math.random() * 899)}`,
+      department: data.department.trim() || 'Engineering',
+      phone: data.phone || '',
+      avatarInitials: initials.toUpperCase(),
+      joinedAt: new Date().toISOString().slice(0, 10),
+      prefs: { orderUpdates: true, promoAlerts: true, queueReminders: true },
+    };
+    setState((prev) => ({
+      ...prev,
+      user: newUser,
+      students: [
+        {
+          id: newUser.id,
+          name: newUser.name,
+          studentId: newUser.studentId || 'NEW',
+          department: newUser.department || 'General',
+          totalOrders: 0,
+          totalSpent: 0,
+          lastActive: 'Just now',
+        },
+        ...prev.students,
+      ],
+    }));
+    showToast(`Demo account created for ${newUser.name}!`, 'success');
+    return { ok: true, user: newUser };
+  };
+
+  const logout = () => {
+    setState((prev) => ({ ...prev, user: null }));
+    showToast('Signed out successfully.', 'info');
+  };
+
+  const updateProfile = (patch: Partial<User>) => {
+    setState((prev) => {
+      if (!prev.user) return prev;
+      const updated = { ...prev.user, ...patch };
+      return { ...prev, user: updated };
+    });
+    showToast('Profile updated.', 'success');
+  };
+
+  const toggleFavourite = (itemId: string) => {
+    setState((prev) => {
+      const exists = prev.favourites.includes(itemId);
+      const next = exists
+        ? prev.favourites.filter((id) => id !== itemId)
+        : [...prev.favourites, itemId];
+      showToast(exists ? 'Removed from favourites' : 'Added to favourites', 'info');
+      return { ...prev, favourites: next };
+    });
+  };
+
+  const toggleItemAvailability = (itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      menu: prev.menu.map((item) =>
+        item.id === itemId
+          ? { ...item, available: !item.available, stock: !item.available ? Math.max(item.stock, 20) : item.stock }
+          : item
+      ),
+    }));
+    showToast('Menu availability updated.', 'info');
+  };
+
+  const updateItemStock = (itemId: string, stock: number) => {
+    const safeStock = Math.max(0, Math.round(stock));
+    setState((prev) => ({
+      ...prev,
+      menu: prev.menu.map((item) =>
+        item.id === itemId ? { ...item, stock: safeStock, available: safeStock > 0 } : item
+      ),
+    }));
+  };
+
+  const addMenuItem = (item: Omit<MenuItem, 'id' | 'rating' | 'reviewCount'>) => {
+    const newItem: MenuItem = {
+      ...item,
+      id: `m-${Date.now()}`,
+      rating: 4.8,
+      reviewCount: 1,
+    };
+    setState((prev) => ({ ...prev, menu: [newItem, ...prev.menu] }));
+    showToast(`${newItem.name} added to menu!`, 'success');
+  };
+
+  const deleteMenuItem = (itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      menu: prev.menu.filter((m) => m.id !== itemId),
+      cart: prev.cart.filter((c) => c.itemId !== itemId),
+    }));
+    showToast('Dish removed from menu.', 'info');
+  };
+
+  const addToCart = (itemId: string, quantity = 1, note?: string) => {
+    const dish = state.menu.find((m) => m.id === itemId);
+    if (!dish) return;
+    if (!dish.available) {
+      showToast(`${dish.name} is currently sold out.`, 'warning');
+      return;
+    }
+    setState((prev) => {
+      const existing = prev.cart.find((c) => c.itemId === itemId);
+      const nextCart = existing
+        ? prev.cart.map((c) =>
+            c.itemId === itemId
+              ? { ...c, quantity: c.quantity + quantity, note: note ?? c.note }
+              : c
+          )
+        : [...prev.cart, { itemId, quantity, note }];
+      return { ...prev, cart: nextCart };
+    });
+    showToast(`${dish.name} added to cart`, 'success');
+  };
+
+  const updateCartQuantity = (itemId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart(itemId);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart.map((c) => (c.itemId === itemId ? { ...c, quantity } : c)),
+    }));
+  };
+
+  const removeFromCart = (itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart.filter((c) => c.itemId !== itemId),
+    }));
+  };
+
+  const clearCart = () => {
+    setState((prev) => ({ ...prev, cart: [], promoCode: '' }));
+  };
+
+  const cartSummary = useMemo(() => {
+    let subtotal = 0;
+    let count = 0;
+    let estPrepTime = 0;
+    for (const c of state.cart) {
+      const item = state.menu.find((m) => m.id === c.itemId);
+      if (!item) continue;
+      subtotal += item.price * c.quantity;
+      count += c.quantity;
+      estPrepTime = Math.max(estPrepTime, item.prepTime + Math.floor((c.quantity - 1) * 1.5));
+    }
+    const appliedPromo =
+      PROMO_CODES.find(
+        (p) => p.code.toUpperCase() === state.promoCode.toUpperCase() && subtotal >= p.minOrder
+      ) || null;
+    let discount = 0;
+    if (appliedPromo) {
+      discount =
+        appliedPromo.type === 'percent'
+          ? Math.round(((subtotal * appliedPromo.value) / 100) * 100) / 100
+          : Math.min(appliedPromo.value, subtotal);
+    }
+    const taxable = Math.max(0, subtotal - discount);
+    const gst = Math.round(taxable * 0.05 * 100) / 100;
+    const total = Math.round((taxable + gst) * 100) / 100;
+    return { count, subtotal, discount, gst, total, appliedPromo, estPrepTime };
+  }, [state.cart, state.menu, state.promoCode]);
+
+  const applyPromoCode = (code: string) => {
+    const clean = code.trim().toUpperCase();
+    const promo = PROMO_CODES.find((p) => p.code === clean);
+    if (!promo) return { ok: false, message: 'Invalid promo code. Try CAMPUS20, FIRST50, or QUEUEBIT10.' };
+    if (cartSummary.subtotal < promo.minOrder) {
+      return { ok: false, message: `Add ₹${promo.minOrder - cartSummary.subtotal} more to unlock ${promo.code}.` };
+    }
+    setState((prev) => ({ ...prev, promoCode: promo.code }));
+    showToast(`Promo ${promo.code} applied!`, 'success');
+    return { ok: true, message: `${promo.label} applied!` };
+  };
+
+  const removePromoCode = () => {
+    setState((prev) => ({ ...prev, promoCode: '' }));
+  };
+
+  const placeOrder = ({
+    studentName,
+    studentId,
+    counterId,
+    paymentMethod,
+    notes,
+  }: {
+    studentName: string;
+    studentId: string;
+    counterId: string;
+    paymentMethod: PaymentMethod;
+    notes?: string;
+  }) => {
+    const orderItems = state.cart
+      .map((c) => {
+        const m = state.menu.find((x) => x.id === c.itemId);
+        if (!m) return null;
+        return {
+          itemId: m.id,
+          name: m.name,
+          price: m.price,
+          quantity: c.quantity,
+          prepTime: m.prepTime,
+          image: m.image,
+          note: c.note,
+        };
+      })
+      .filter(Boolean) as Order['items'];
+
+    const tokenNumber = `QB-${state.tokenSeq}`;
+    const counterPending = state.orders.filter(
+      (o) => o.counterId === counterId && o.status !== 'Completed' && o.status !== 'Rejected'
+    ).length;
+    const estimatedMinutes = Math.max(4, cartSummary.estPrepTime + counterPending * 2);
+
+    const newOrder: Order = {
+      id: `ord-${Date.now()}`,
+      tokenNumber,
+      userId: state.user?.id || 'guest',
+      studentName: studentName.trim(),
+      studentId: studentId.trim(),
+      items: orderItems,
+      subtotal: cartSummary.subtotal,
+      discount: cartSummary.discount,
+      promoCode: cartSummary.appliedPromo?.code,
+      gst: cartSummary.gst,
+      total: cartSummary.total,
+      status: 'Order Placed',
+      counterId,
+      paymentMethod,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      estimatedMinutes,
+      notes,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      orders: [newOrder, ...prev.orders],
+      cart: [],
+      promoCode: '',
+      tokenSeq: prev.tokenSeq + 1,
+    }));
+
+    const counterName = state.counters.find((c) => c.id === counterId)?.name || 'Pickup Counter';
+    pushNotification(
+      `Order Confirmed • ${tokenNumber}`,
+      `Sent to ${counterName}. Estimated wait: ~${estimatedMinutes} mins.`,
+      'order'
+    );
+    showToast(`Digital token ${tokenNumber} generated!`, 'success');
+    return newOrder;
+  };
+
+  const reorder = (orderId: string) => {
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order) return;
+    setState((prev) => {
+      const nextCart = [...prev.cart];
+      for (const item of order.items) {
+        const exists = nextCart.find((c) => c.itemId === item.itemId);
+        if (exists) exists.quantity += item.quantity;
+        else nextCart.push({ itemId: item.itemId, quantity: item.quantity });
+      }
+      return { ...prev, cart: nextCart };
+    });
+    setCartDrawerOpen(true);
+    showToast(`Reordered items from ${order.tokenNumber}!`, 'success');
+  };
+
+  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+    let targetOrder: Order | undefined;
+    setState((prev) => {
+      const nextOrders = prev.orders.map((o) => {
+        if (o.id !== orderId) return o;
+        targetOrder = {
+          ...o,
+          status,
+          updatedAt: new Date().toISOString(),
+          estimatedMinutes:
+            status === 'Ready for Pickup' || status === 'Completed' || status === 'Rejected'
+              ? 0
+              : Math.max(2, o.estimatedMinutes - 2),
+        };
+        return targetOrder;
+      });
+      const nextCounters = prev.counters.map((c) => {
+        if (targetOrder && c.id === targetOrder.counterId && status === 'Ready for Pickup') {
+          return { ...c, currentServingToken: targetOrder.tokenNumber };
+        }
+        return c;
+      });
+      return { ...prev, orders: nextOrders, counters: nextCounters };
+    });
+    if (targetOrder) {
+      pushNotification(
+        `${targetOrder.tokenNumber} → ${status}`,
+        status === 'Ready for Pickup'
+          ? `Head to your pickup counter now — your food is ready!`
+          : `Order status updated to ${status}.`,
+        'order'
+      );
+      showToast(`${targetOrder.tokenNumber} marked as ${status}`, 'info');
+    }
+  };
+
+  const advanceOrderStatus = (orderId: string) => {
+    const order = state.orders.find((o) => o.id === orderId);
+    if (!order) return;
+    const idx = STATUS_FLOW.indexOf(order.status);
+    if (idx === -1 || idx >= STATUS_FLOW.length - 1) return;
+    updateOrderStatus(orderId, STATUS_FLOW[idx + 1]);
+  };
+
+  const setCounterStatus = (counterId: string, status: PickupCounter['status']) => {
+    setState((prev) => ({
+      ...prev,
+      counters: prev.counters.map((c) => (c.id === counterId ? { ...c, status } : c)),
+    }));
+  };
+
+  const advanceCounterServing = (counterId: string) => {
+    const pendingForCounter = state.orders
+      .filter((o) => o.counterId === counterId && o.status !== 'Completed' && o.status !== 'Rejected')
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    if (!pendingForCounter.length) {
+      showToast('No pending orders at this counter.', 'info');
+      return;
+    }
+    const next = pendingForCounter[0];
+    setState((prev) => ({
+      ...prev,
+      counters: prev.counters.map((c) =>
+        c.id === counterId ? { ...c, currentServingToken: next.tokenNumber } : c
+      ),
+    }));
+    showToast(`Now serving ${next.tokenNumber}`, 'success');
+  };
+
+  const getQueueMetrics = (orderId?: string) => {
+    const active = state.orders
+      .filter((o) => o.status !== 'Completed' && o.status !== 'Rejected')
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const serving =
+      active.find((o) => o.status === 'Ready for Pickup') ||
+      active.find((o) => o.status === 'Preparing') ||
+      active[0];
+    const target = orderId ? active.find((o) => o.id === orderId) : undefined;
+    const peopleAhead = target
+      ? Math.max(
+          0,
+          active.filter(
+            (o) =>
+              o.counterId === target.counterId &&
+              new Date(o.createdAt).getTime() < new Date(target.createdAt).getTime()
+          ).length
+        )
+      : Math.max(0, active.length - 1);
+    const activeCounters = Math.max(1, state.counters.filter((c) => c.status !== 'Paused').length);
+    const avgCampusWait = Math.max(3, Math.round((active.length * 4.5) / activeCounters));
+    const estimatedWaitMinutes = target
+      ? target.status === 'Ready for Pickup'
+        ? 0
+        : Math.max(2, target.estimatedMinutes)
+      : avgCampusWait;
+
+    return {
+      totalPending: active.length,
+      currentServingToken: serving?.tokenNumber || 'QB-101',
+      peopleAhead,
+      estimatedWaitMinutes,
+      avgCampusWait,
+    };
+  };
+
+  const markAllNotificationsRead = () => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+  };
+
+  const markNotificationRead = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    }));
+  };
+
+  const addStaffMember = (member: Omit<StaffMember, 'id' | 'ordersHandled'>) => {
+    setState((prev) => ({
+      ...prev,
+      staff: [{ ...member, id: `st-${Date.now()}`, ordersHandled: 0 }, ...prev.staff],
+    }));
+    showToast(`${member.name} added to staff roster.`, 'success');
+  };
+
+  const removeStaffMember = (id: string) => {
+    setState((prev) => ({ ...prev, staff: prev.staff.filter((s) => s.id !== id) }));
+    showToast('Staff member removed.', 'info');
+  };
+
+  const toggleStaffStatus = (id: string) => {
+    const cycle: StaffMember['status'][] = ['On Duty', 'Break', 'Off Duty'];
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) => {
+        if (s.id !== id) return s;
+        const next = cycle[(cycle.indexOf(s.status) + 1) % cycle.length];
+        return { ...s, status: next };
+      }),
+    }));
+  };
+
+  return (
+    <StoreContext.Provider
+      value={{
+        user: state.user,
+        menu: state.menu,
+        orders: state.orders,
+        counters: state.counters,
+        cart: state.cart,
+        favourites: state.favourites,
+        notifications: state.notifications,
+        staff: state.staff,
+        students: state.students,
+        promoCode: state.promoCode,
+        cartDrawerOpen,
+        setCartDrawerOpen,
+        toasts,
+        dismissToast,
+        showToast,
+        loginDemo,
+        registerDemo,
+        logout,
+        updateProfile,
+        toggleFavourite,
+        toggleItemAvailability,
+        updateItemStock,
+        addMenuItem,
+        deleteMenuItem,
+        addToCart,
+        updateCartQuantity,
+        removeFromCart,
+        clearCart,
+        applyPromoCode,
+        removePromoCode,
+        cartSummary,
+        placeOrder,
+        reorder,
+        updateOrderStatus,
+        advanceOrderStatus,
+        setCounterStatus,
+        advanceCounterServing,
+        getQueueMetrics,
+        markAllNotificationsRead,
+        markNotificationRead,
+        addStaffMember,
+        removeStaffMember,
+        toggleStaffStatus,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+};
+
+export const useStore = () => {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used within StoreProvider');
+  return ctx;
+};
