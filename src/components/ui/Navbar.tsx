@@ -43,6 +43,7 @@ export const Navbar: React.FC = () => {
     { to: '/dashboard', label: 'Student' },
     { to: '/staff', label: 'Staff' },
     { to: '/admin', label: 'Admin' },
+    { to: '/reviews', label: 'Reviews' },
   ];
 
   return (

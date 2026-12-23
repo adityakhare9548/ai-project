@@ -320,7 +320,9 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold text-white truncate">{dish.name}</div>
                     <div className="text-[11px] text-slate-400">
-                      {dish.reviewCount} orders • ★ {dish.rating}
+                      {dish.reviewCount > 0
+                        ? `${dish.reviewCount} reviews • ★ ${dish.rating.toFixed(1)}`
+                        : 'No reviews yet'}
                     </div>
                   </div>
                   <div className="font-display font-bold text-sm text-[#35D8FF]">₹{dish.price}</div>

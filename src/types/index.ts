@@ -154,3 +154,33 @@ export interface Testimonial {
   avatarInitials: string;
   accent: string;
 }
+
+export interface Review {
+  id: string;
+  itemId?: string; // undefined = general canteen review
+  itemName?: string;
+  authorName: string;
+  rating: number; // 1–5
+  comment: string;
+  createdAt: string; // ISO
+}
+
+export type SuggestionCategory =
+  | 'New Dish Request'
+  | 'Service Speed'
+  | 'Hygiene & Quality'
+  | 'Pricing & Offers'
+  | 'App Experience'
+  | 'Other';
+
+export interface Suggestion {
+  id: string;
+  authorName: string;
+  category: SuggestionCategory;
+  title: string;
+  details: string;
+  votes: number;
+  votedByMe?: boolean;
+  status: 'Submitted' | 'Under Review' | 'Planned';
+  createdAt: string; // ISO
+}

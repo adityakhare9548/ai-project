@@ -42,6 +42,7 @@ export const Footer: React.FC = () => {
                 { label: 'Food Menu', to: '/menu' },
                 { label: 'Live Queue Tracker', to: '/queue' },
                 { label: 'Student Dashboard', to: '/dashboard' },
+                { label: 'Reviews & Suggestions', to: '/reviews' },
                 { label: 'Cart & Checkout', to: '/cart' },
               ].map((l) => (
                 <li key={l.to}>
@@ -85,15 +86,24 @@ export const Footer: React.FC = () => {
             <ul className="space-y-3 text-sm text-slate-400">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#FF7138] shrink-0 mt-0.5" />
-                <span>Central Food Court, Block B, Ground Floor</span>
+                <Link to="/reviews" className="hover:text-white transition-colors">
+                  Central Food Court, Block B, Ground Floor
+                </Link>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#35D8FF] shrink-0" />
-                <span>+91 20 5550 8192</span>
+                <a href="tel:+912055508192" className="hover:text-white transition-colors">
+                  +91 20 5550 8192
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-[#9166FF] shrink-0" />
-                <span>hello@queuebit.campus.edu</span>
+                <a
+                  href="mailto:hello@queuebit.campus.edu"
+                  className="hover:text-white transition-colors"
+                >
+                  hello@queuebit.campus.edu
+                </a>
               </li>
             </ul>
             <p className="text-xs text-slate-500 mt-4">Open Daily: 7:30 AM – 8:30 PM</p>

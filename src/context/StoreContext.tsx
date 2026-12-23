@@ -7,9 +7,12 @@ import {
   OrderStatus,
   PaymentMethod,
   PickupCounter,
+  Review,
   Role,
   StaffMember,
   StudentSummary,
+  Suggestion,
+  SuggestionCategory,
   User,
 } from '../types';
 import {
@@ -22,7 +25,7 @@ import {
   SEED_STUDENTS,
 } from '../data/seed';
 
-const STORAGE_KEY = 'queuebit_state_v1';
+const STORAGE_KEY = 'queuebit_state_v3';
 
 interface PersistedState {
   user: User | null;
@@ -34,6 +37,8 @@ interface PersistedState {
   notifications: NotificationItem[];
   staff: StaffMember[];
   students: StudentSummary[];
+  reviews: Review[];
+  suggestions: Suggestion[];
   tokenSeq: number;
   promoCode: string;
 }
@@ -83,6 +88,8 @@ function loadInitialState(): PersistedState {
           : DEFAULT_NOTIFICATIONS,
         staff: Array.isArray(parsed.staff) ? parsed.staff : SEED_STAFF,
         students: Array.isArray(parsed.students) ? parsed.students : SEED_STUDENTS,
+        reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
         tokenSeq: typeof parsed.tokenSeq === 'number' ? parsed.tokenSeq : 106,
         promoCode: typeof parsed.promoCode === 'string' ? parsed.promoCode : '',
       };
@@ -100,6 +107,8 @@ function loadInitialState(): PersistedState {
     notifications: DEFAULT_NOTIFICATIONS,
     staff: SEED_STAFF,
     students: SEED_STUDENTS,
+    reviews: [],
+    suggestions: [],
     tokenSeq: 106,
     promoCode: '',
   };
@@ -121,6 +130,8 @@ interface StoreContextValue {
   notifications: NotificationItem[];
   staff: StaffMember[];
   students: StudentSummary[];
+  reviews: Review[];
+  suggestions: Suggestion[];
   promoCode: string;
   cartDrawerOpen: boolean;
   setCartDrawerOpen: (open: boolean) => void;
@@ -193,6 +204,16 @@ interface StoreContextValue {
   addStaffMember: (member: Omit<StaffMember, 'id' | 'ordersHandled'>) => void;
   removeStaffMember: (id: string) => void;
   toggleStaffStatus: (id: string) => void;
+
+  // Real Reviews & Suggestions
+  addReview: (params: { itemId?: string; authorName: string; rating: number; comment: string }) => void;
+  addSuggestion: (params: {
+    authorName: string;
+    category: SuggestionCategory;
+    title: string;
+    details: string;
+  }) => void;
+  toggleSuggestionVote: (id: string) => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -363,8 +384,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const newItem: MenuItem = {
       ...item,
       id: `m-${Date.now()}`,
-      rating: 4.8,
-      reviewCount: 1,
+      rating: 0,
+      reviewCount: 0,
     };
     setState((prev) => ({ ...prev, menu: [newItem, ...prev.menu] }));
     showToast(`${newItem.name} added to menu!`, 'success');
@@ -700,6 +721,83 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   };
 
+  const addReview = ({
+    itemId,
+    authorName,
+    rating,
+    comment,
+  }: {
+    itemId?: string;
+    authorName: string;
+    rating: number;
+    comment: string;
+  }) => {
+    const safeRating = Math.min(5, Math.max(1, Math.round(rating)));
+    const dish = itemId ? state.menu.find((m) => m.id === itemId) : undefined;
+    const review: Review = {
+      id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      itemId: dish?.id,
+      itemName: dish?.name,
+      authorName: authorName.trim() || 'Campus Student',
+      rating: safeRating,
+      comment: comment.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => {
+      const nextReviews = [review, ...prev.reviews];
+      const nextMenu = prev.menu.map((m) => {
+        if (m.id !== dish?.id) return m;
+        const itemReviews = nextReviews.filter((r) => r.itemId === m.id);
+        const avg =
+          itemReviews.reduce((acc, r) => acc + r.rating, 0) / Math.max(1, itemReviews.length);
+        return {
+          ...m,
+          rating: Math.round(avg * 10) / 10,
+          reviewCount: itemReviews.length,
+        };
+      });
+      return { ...prev, reviews: nextReviews, menu: nextMenu };
+    });
+    showToast('Thank you! Your review has been published.', 'success');
+  };
+
+  const addSuggestion = ({
+    authorName,
+    category,
+    title,
+    details,
+  }: {
+    authorName: string;
+    category: SuggestionCategory;
+    title: string;
+    details: string;
+  }) => {
+    const suggestion: Suggestion = {
+      id: `sug-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      authorName: authorName.trim() || 'Anonymous Student',
+      category,
+      title: title.trim(),
+      details: details.trim(),
+      votes: 1,
+      votedByMe: true,
+      status: 'Submitted',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, suggestions: [suggestion, ...prev.suggestions] }));
+    showToast('Suggestion submitted! Students can now upvote it.', 'success');
+  };
+
+  const toggleSuggestionVote = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      suggestions: prev.suggestions.map((s) => {
+        if (s.id !== id) return s;
+        const voted = !s.votedByMe;
+        return { ...s, votedByMe: voted, votes: Math.max(0, s.votes + (voted ? 1 : -1)) };
+      }),
+    }));
+  };
+
   return (
     <StoreContext.Provider
       value={{
@@ -712,6 +810,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         notifications: state.notifications,
         staff: state.staff,
         students: state.students,
+        reviews: state.reviews,
+        suggestions: state.suggestions,
         promoCode: state.promoCode,
         cartDrawerOpen,
         setCartDrawerOpen,
@@ -746,6 +846,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addStaffMember,
         removeStaffMember,
         toggleStaffStatus,
+        addReview,
+        addSuggestion,
+        toggleSuggestionVote,
       }}
     >
       {children}

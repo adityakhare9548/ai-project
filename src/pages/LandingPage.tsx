@@ -27,7 +27,7 @@ import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 import { FoodCard } from '../components/ui/FoodCard';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
-import { CATEGORIES, TESTIMONIALS } from '../data/seed';
+import { CATEGORIES } from '../data/seed';
 import { useStore } from '../context/StoreContext';
 import { useViewportQuality } from '../hooks/useViewportQuality';
 
@@ -46,7 +46,7 @@ const CATEGORY_META: Record<
 };
 
 export const LandingPage: React.FC = () => {
-  const { menu, counters, orders, getQueueMetrics } = useStore();
+  const { menu, counters, orders, reviews, suggestions, getQueueMetrics } = useStore();
   const { isMobile } = useViewportQuality();
   const navigate = useNavigate();
   const heroTitleRef = useRef<HTMLDivElement>(null);
@@ -184,14 +184,18 @@ export const LandingPage: React.FC = () => {
               { label: 'Daily Campus Orders', value: 1240, suffix: '+', color: 'text-[#FF7138]' },
               { label: 'Minutes Saved / Student', value: 18, suffix: ' min', color: 'text-[#35D8FF]' },
               { label: 'Live Serving Counters', value: counters.length, suffix: '', color: 'text-[#9166FF]' },
-              { label: 'Student Satisfaction', value: 4.9, decimals: 1, suffix: '★', color: 'text-amber-400' },
+              {
+                label: 'Real Student Reviews',
+                value: reviews.length,
+                suffix: '',
+                color: 'text-amber-400',
+              },
             ].map((stat, i) => (
               <div key={i} className="space-y-1">
                 <div className={`font-display font-bold text-3xl sm:text-4xl ${stat.color}`}>
                   <AnimatedCounter
                     value={stat.value}
                     suffix={stat.suffix}
-                    decimals={stat.decimals}
                   />
                 </div>
                 <div className="text-xs sm:text-sm text-slate-400">{stat.label}</div>
@@ -456,43 +460,86 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
+      {/* REAL STUDENT REVIEWS & SUGGESTIONS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-xs font-accent uppercase tracking-[0.2em] text-[#35D8FF]">
-            Campus Voices
-          </span>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mt-2">
-            Trusted Across Every Department
-          </h2>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <span className="text-xs font-accent uppercase tracking-[0.18em] text-[#35D8FF]">
+              Campus Voices
+            </span>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-[-0.02em] text-white mt-2">
+              Student Reviews & Suggestions
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              No fake testimonials or pre-filled ratings. Only real submitted feedback.
+            </p>
+          </div>
+          <Link to="/reviews">
+            <MagneticButton variant="outline" size="sm">
+              Write a Review
+              <ArrowRight className="w-3.5 h-3.5" />
+            </MagneticButton>
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {TESTIMONIALS.map((t) => (
-            <GlassCard key={t.id} tilt className="p-6 flex flex-col justify-between">
-              <div>
-                <div className="flex gap-1 mb-4">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <p className="text-sm text-slate-200 leading-relaxed">“{t.quote}”</p>
-              </div>
-              <div className="flex items-center gap-3 mt-6 pt-4 border-t border-white/10">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center font-accent font-bold text-sm text-white"
-                  style={{ background: `${t.accent}35`, border: `1px solid ${t.accent}60` }}
-                >
-                  {t.avatarInitials}
-                </div>
+        {reviews.length === 0 ? (
+          <GlassCard className="p-10 text-center space-y-4">
+            <Star className="w-8 h-8 text-slate-600 mx-auto" />
+            <div>
+              <h3 className="font-display font-semibold text-xl text-white">
+                No reviews submitted yet
+              </h3>
+              <p className="text-sm text-slate-400 mt-1 max-w-lg mx-auto">
+                Be the first student to rate a dish or share a canteen suggestion.{' '}
+                {suggestions.length > 0 && `${suggestions.length} suggestion(s) already posted.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <MagneticButton size="sm" onClick={() => navigate('/reviews')}>
+                Leave First Review
+              </MagneticButton>
+              <MagneticButton variant="outline" size="sm" onClick={() => navigate('/reviews')}>
+                Post a Suggestion
+              </MagneticButton>
+            </div>
+          </GlassCard>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {reviews.slice(0, 3).map((r) => (
+              <GlassCard key={r.id} tilt className="p-6 flex flex-col justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-white">{t.name}</div>
-                  <div className="text-xs text-slate-400">{t.role}</div>
+                  <div className="flex gap-1 mb-4">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
+                        key={i}
+                        className={`w-4 h-4 ${
+                          i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-sm text-slate-200 leading-relaxed">“{r.comment}”</p>
                 </div>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
+                <div className="flex items-center gap-3 mt-6 pt-4 border-t border-white/10">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center font-accent font-bold text-sm text-white bg-[#FF7138]/20 border border-[#FF7138]/40">
+                    {r.authorName
+                      .split(/\s+/)
+                      .map((p) => p[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-white">{r.authorName}</div>
+                    <div className="text-xs text-slate-400">
+                      {r.itemName || 'General Canteen'}
+                    </div>
+                  </div>
+                </div>
+              </GlassCard>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* FINAL CTA */}

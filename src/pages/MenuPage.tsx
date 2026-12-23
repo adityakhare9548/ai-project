@@ -53,7 +53,7 @@ export const MenuPage: React.FC = () => {
           case 'price-desc':
             return b.price - a.price;
           case 'rating':
-            return b.rating - a.rating;
+            return b.rating - a.rating || b.reviewCount - a.reviewCount;
           case 'prep':
             return a.prepTime - b.prepTime;
           default:

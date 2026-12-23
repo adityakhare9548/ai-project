@@ -33,6 +33,9 @@ const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
+const ReviewsPage = lazy(() =>
+  import('./pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -100,6 +103,7 @@ export function App() {
                   <Route path="/admin" element={<AdminDashboardPage />} />
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/reviews" element={<ReviewsPage />} />
                   <Route path="*" element={<LandingPage />} />
                 </Routes>
               </Suspense>

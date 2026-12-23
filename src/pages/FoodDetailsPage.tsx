@@ -18,9 +18,13 @@ import { FoodCard } from '../components/ui/FoodCard';
 export const FoodDetailsPage: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { menu, favourites, toggleFavourite, addToCart, setCartDrawerOpen } = useStore();
+  const { menu, user, reviews, favourites, toggleFavourite, addToCart, setCartDrawerOpen, addReview } =
+    useStore();
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
+  const [revName, setRevName] = useState(user?.name || '');
+  const [revRating, setRevRating] = useState(5);
+  const [revComment, setRevComment] = useState('');
 
   const item = menu.find((m) => m.id === id);
 
@@ -104,9 +108,17 @@ export const FoodDetailsPage: React.FC = () => {
 
           <div className="grid grid-cols-3 gap-3">
             <GlassCard className="p-3.5 text-center">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400 mx-auto mb-1" />
-              <div className="font-display font-bold text-white">{item.rating}</div>
-              <div className="text-[11px] text-slate-400">{item.reviewCount} ratings</div>
+              <Star
+                className={`w-4 h-4 mx-auto mb-1 ${
+                  item.reviewCount > 0 ? 'text-amber-400 fill-amber-400' : 'text-slate-500'
+                }`}
+              />
+              <div className="font-display font-bold text-white">
+                {item.reviewCount > 0 ? item.rating.toFixed(1) : '—'}
+              </div>
+              <div className="text-[11px] text-slate-400">
+                {item.reviewCount > 0 ? `${item.reviewCount} reviews` : 'No ratings yet'}
+              </div>
             </GlassCard>
             <GlassCard className="p-3.5 text-center">
               <Clock className="w-4 h-4 text-[#35D8FF] mx-auto mb-1" />
@@ -186,6 +198,91 @@ export const FoodDetailsPage: React.FC = () => {
           </GlassCard>
         </div>
       </div>
+
+      {/* Real Dish Reviews & Submit Form */}
+      <section className="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <GlassCard className="lg:col-span-5 p-6 h-fit">
+          <h2 className="font-display font-bold text-xl text-white mb-4">
+            Rate {item.name}
+          </h2>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!revComment.trim()) return;
+              addReview({
+                itemId: item.id,
+                authorName: revName || 'Campus Student',
+                rating: revRating,
+                comment: revComment,
+              });
+              setRevComment('');
+              setRevRating(5);
+            }}
+            className="space-y-3"
+          >
+            <input
+              type="text"
+              required
+              value={revName}
+              onChange={(e) => setRevName(e.target.value)}
+              placeholder="Your name"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white"
+            />
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setRevRating(s)}
+                  className="p-1"
+                  aria-label={`Rate ${s} stars`}
+                >
+                  <Star
+                    className={`w-5 h-5 ${
+                      s <= revRating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                    }`}
+                  />
+                </button>
+              ))}
+              <span className="text-xs text-slate-400 ml-2">{revRating}/5</span>
+            </div>
+            <textarea
+              rows={3}
+              required
+              value={revComment}
+              onChange={(e) => setRevComment(e.target.value)}
+              placeholder="Write an honest review..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white resize-none"
+            />
+            <MagneticButton type="submit" size="sm">
+              Submit Review
+            </MagneticButton>
+          </form>
+        </GlassCard>
+
+        <div className="lg:col-span-7 space-y-3">
+          <h2 className="font-display font-bold text-xl text-white">
+            Student Reviews ({reviews.filter((r) => r.itemId === item.id).length})
+          </h2>
+          {reviews.filter((r) => r.itemId === item.id).length === 0 ? (
+            <GlassCard className="p-8 text-center text-sm text-slate-400">
+              No reviews for {item.name} yet. Be the first to rate it!
+            </GlassCard>
+          ) : (
+            reviews
+              .filter((r) => r.itemId === item.id)
+              .map((r) => (
+                <GlassCard key={r.id} className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-white">{r.authorName}</span>
+                    <span className="text-xs text-amber-300 font-semibold">★ {r.rating}/5</span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">{r.comment}</p>
+                </GlassCard>
+              ))
+          )}
+        </div>
+      </section>
 
       {/* Related Dishes */}
       {related.length > 0 && (

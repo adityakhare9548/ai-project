@@ -88,8 +88,8 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
         {/* Bottom overlay meta */}
         <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur text-amber-300 font-medium">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-            {item.rating.toFixed(1)}
+            <Star className={`w-3.5 h-3.5 ${item.reviewCount > 0 ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}`} />
+            {item.reviewCount > 0 ? item.rating.toFixed(1) : 'New'}
           </span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur text-slate-200">
             <Clock className="w-3 h-3 text-[#35D8FF]" />
