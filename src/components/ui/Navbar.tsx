@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../../context/StoreContext';
+import ElectricBorder from '../three/ElectricBorder';
 
 export const Navbar: React.FC = () => {
   const {
@@ -44,13 +45,6 @@ export const Navbar: React.FC = () => {
     { to: '/admin', label: 'Admin' },
   ];
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-      isActive
-        ? 'text-white bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,113,56,0.45)]'
-        : 'text-slate-300 hover:text-white hover:bg-white/5'
-    }`;
-
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090F]/80 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -73,10 +67,40 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-2.5">
             {navLinks.map((link) => (
-              <NavLink key={link.to} to={link.to} className={linkClass} end={link.to === '/'}>
-                {link.label}
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to === '/'}
+                className="inline-flex"
+              >
+                {({ isActive }) => (
+                  <ElectricBorder
+                    color={isActive ? '#FF7138' : '#35D8FF'}
+                    glowColor={isActive ? '#FFB088' : '#35D8FF'}
+                    speed={isActive ? 1.15 : 0.85}
+                    chaos={0.4}
+                    spread={0.38}
+                    strands={2}
+                    thickness={1.1}
+                    glow={isActive ? 0.55 : 0.35}
+                    intensity={isActive ? 0.85 : 0.45}
+                    arcs={isActive ? 0.8 : 0.35}
+                    borderRadius={8}
+                    cursorRadius={70}
+                  >
+                    <span
+                      className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                        isActive
+                          ? 'text-white bg-[#FF7138]/10'
+                          : 'text-slate-300 hover:text-white bg-[#0B0D16]/60'
+                      }`}
+                    >
+                      {link.label}
+                    </span>
+                  </ElectricBorder>
+                )}
               </NavLink>
             ))}
           </nav>

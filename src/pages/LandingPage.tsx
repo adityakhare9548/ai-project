@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { HeroScene } from '../components/three/HeroScene';
+import ParticleRays from '../components/three/ParticleRays';
 import { Queue3DScene } from '../components/three/Queue3DScene';
 import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 import { FoodCard } from '../components/ui/FoodCard';
@@ -68,6 +69,21 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="relative overflow-hidden">
+      {/* Brand-Matched ParticleRays Background (Page 1) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[820px] z-0 overflow-hidden opacity-50">
+        <ParticleRays
+          color="#C2410C"
+          particleColor="#FF7138"
+          intensity={0.45}
+          angle={0}
+          spread={1.05}
+          particleCount={14000}
+          sparkle={0.85}
+          rippleStrength={0.85}
+          intro={true}
+        />
+      </div>
+
       {/* Restrained Atmospheric Background */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[720px] -z-10 overflow-hidden">
         <div className="absolute -top-40 left-[8%] w-[520px] h-[520px] rounded-full bg-[#FF7138]/[0.07] blur-[140px]" />
@@ -75,7 +91,7 @@ export const LandingPage: React.FC = () => {
       </div>
 
       {/* HERO SECTION */}
-      <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-14 lg:pb-24">
+      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-14 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           {/* Left Copy */}
           <div ref={heroTitleRef} className="lg:col-span-6 space-y-6">

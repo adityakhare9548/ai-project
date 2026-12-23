@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
+import SpecularButton from '../three/SpecularButton';
 
 interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
@@ -13,48 +14,69 @@ export const MagneticButton: React.FC<MagneticButtonProps> = ({
   children,
   ...props
 }) => {
-  const ref = useRef<HTMLButtonElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const palette = {
+    primary: {
+      tint: '#FF7138',
+      tintOpacity: 0.88,
+      textColor: '#ffffff',
+      lineColor: '#FFE0CF',
+      baseColor: '#FF7138',
+      glow: 0.9,
+      idleIntensity: 0.4,
+    },
+    secondary: {
+      tint: '#9166FF',
+      tintOpacity: 0.85,
+      textColor: '#ffffff',
+      lineColor: '#E3D9FF',
+      baseColor: '#9166FF',
+      glow: 0.85,
+      idleIntensity: 0.35,
+    },
+    outline: {
+      tint: '#ffffff',
+      tintOpacity: 0.05,
+      textColor: '#f5f5f5',
+      lineColor: '#35D8FF',
+      baseColor: '#525252',
+      glow: 0.95,
+      idleIntensity: 0.35,
+    },
+    ghost: {
+      tint: '#ffffff',
+      tintOpacity: 0.02,
+      textColor: '#e2e8f0',
+      lineColor: '#ffffff',
+      baseColor: '#3f3f46',
+      glow: 0.55,
+      idleIntensity: 0.2,
+    },
+  }[variant];
 
-  const handleMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const x = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
-    const y = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
-    setOffset({ x, y });
-  };
-
-  const handleLeave = () => setOffset({ x: 0, y: 0 });
-
-  const variants = {
-    primary:
-      'bg-[#FF7138] text-white shadow-[0_6px_20px_rgba(255,113,56,0.22)] hover:bg-[#ff7f4a] hover:shadow-[0_8px_24px_rgba(255,113,56,0.3)]',
-    secondary:
-      'bg-[#9166FF] text-white shadow-[0_6px_20px_rgba(145,102,255,0.2)] hover:bg-[#9e77ff]',
-    outline:
-      'bg-white/[0.03] text-white border border-white/15 hover:border-white/30 hover:bg-white/[0.06]',
-    ghost: 'text-slate-300 hover:text-white hover:bg-white/5',
-  };
-
-  const sizes = {
-    sm: 'px-3.5 py-2 text-xs rounded-lg',
-    md: 'px-5 py-2.5 text-sm rounded-xl',
-    lg: 'px-7 py-3.5 text-base rounded-xl',
-  };
+  const radius = size === 'sm' ? 10 : 12;
 
   return (
-    <button
-      ref={ref}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      style={{
-        transform: `translate(${offset.x}px, ${offset.y}px)`,
-        transition: 'transform 0.18s ease-out, box-shadow 0.25s ease, opacity 0.2s ease',
-      }}
-      className={`inline-flex items-center justify-center gap-2 font-accent font-semibold tracking-tight active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+    <SpecularButton
+      size={size}
+      radius={radius}
+      tint={palette.tint}
+      tintOpacity={palette.tintOpacity}
+      blur={variant === 'outline' || variant === 'ghost' ? 10 : 0}
+      textColor={palette.textColor}
+      lineColor={palette.lineColor}
+      baseColor={palette.baseColor}
+      intensity={1}
+      idleIntensity={palette.idleIntensity}
+      shineSize={10}
+      shineFade={34}
+      thickness={1.2}
+      glow={palette.glow}
+      followMouse
+      proximity={250}
+      className={`font-accent font-semibold tracking-tight ${className}`}
       {...props}
     >
       {children}
-    </button>
+    </SpecularButton>
   );
 };
