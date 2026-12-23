@@ -91,12 +91,12 @@ export const Navbar: React.FC = () => {
                       borderRadius={8}
                       cursorRadius={70}
                     >
-                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-[#FF7138]/10 transition-colors">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-[#FF7138]/12 transition-colors">
                         {link.label}
                       </span>
                     </ElectricBorder>
                   ) : (
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-[#0B0D16]/60 border border-[#35D8FF]/25 hover:border-[#35D8FF]/70 hover:shadow-[0_0_12px_rgba(53,216,255,0.22)] transition-all">
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-[#0B0D16]/60 border border-[#FF7138]/30 hover:border-[#FF7138]/75 hover:bg-[#FF7138]/10 hover:shadow-[0_0_12px_rgba(255,113,56,0.22)] transition-all">
                       {link.label}
                     </span>
                   )
