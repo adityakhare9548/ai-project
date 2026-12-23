@@ -29,6 +29,7 @@ import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { CATEGORIES, TESTIMONIALS } from '../data/seed';
 import { useStore } from '../context/StoreContext';
+import { useViewportQuality } from '../hooks/useViewportQuality';
 
 const CATEGORY_META: Record<
   string,
@@ -46,6 +47,7 @@ const CATEGORY_META: Record<
 
 export const LandingPage: React.FC = () => {
   const { menu, counters, orders, getQueueMetrics } = useStore();
+  const { isMobile } = useViewportQuality();
   const navigate = useNavigate();
   const heroTitleRef = useRef<HTMLDivElement>(null);
 
@@ -77,9 +79,9 @@ export const LandingPage: React.FC = () => {
           intensity={0.45}
           angle={0}
           spread={1.05}
-          particleCount={14000}
-          sparkle={0.85}
-          rippleStrength={0.85}
+          particleCount={isMobile ? 2200 : 7500}
+          sparkle={isMobile ? 0.4 : 0.85}
+          rippleStrength={isMobile ? 0.5 : 0.85}
           intro={true}
         />
       </div>

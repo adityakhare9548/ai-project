@@ -274,7 +274,7 @@ export const HeroScene: React.FC = () => {
   return (
     <WebGLErrorBoundary fallback={<HeroFallback />}>
       <div className="h-full w-full">
-        <Canvas camera={{ position: [0, 0.2, 7.2], fov: 44 }} dpr={[1, 1.8]}>
+        <Canvas camera={{ position: [0, 0.2, 7.2], fov: 44 }} dpr={[1, 1.5]}>
           <SceneContent />
         </Canvas>
       </div>

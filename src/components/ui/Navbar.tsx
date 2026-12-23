@@ -75,32 +75,32 @@ export const Navbar: React.FC = () => {
                 end={link.to === '/'}
                 className="inline-flex"
               >
-                {({ isActive }) => (
-                  <ElectricBorder
-                    color={isActive ? '#FF7138' : '#35D8FF'}
-                    glowColor={isActive ? '#FFB088' : '#35D8FF'}
-                    speed={isActive ? 1.15 : 0.85}
-                    chaos={0.4}
-                    spread={0.38}
-                    strands={2}
-                    thickness={1.1}
-                    glow={isActive ? 0.55 : 0.35}
-                    intensity={isActive ? 0.85 : 0.45}
-                    arcs={isActive ? 0.8 : 0.35}
-                    borderRadius={8}
-                    cursorRadius={70}
-                  >
-                    <span
-                      className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                        isActive
-                          ? 'text-white bg-[#FF7138]/10'
-                          : 'text-slate-300 hover:text-white bg-[#0B0D16]/60'
-                      }`}
+                {({ isActive }) =>
+                  isActive ? (
+                    <ElectricBorder
+                      color="#FF7138"
+                      glowColor="#FFB088"
+                      speed={1.05}
+                      chaos={0.4}
+                      spread={0.38}
+                      strands={2}
+                      thickness={1.1}
+                      glow={0.55}
+                      intensity={0.85}
+                      arcs={0.7}
+                      borderRadius={8}
+                      cursorRadius={70}
                     >
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-[#FF7138]/10 transition-colors">
+                        {link.label}
+                      </span>
+                    </ElectricBorder>
+                  ) : (
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-[#0B0D16]/60 border border-[#35D8FF]/25 hover:border-[#35D8FF]/70 hover:shadow-[0_0_12px_rgba(53,216,255,0.22)] transition-all">
                       {link.label}
                     </span>
-                  </ElectricBorder>
-                )}
+                  )
+                }
               </NavLink>
             ))}
           </nav>
