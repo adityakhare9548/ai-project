@@ -25,7 +25,7 @@ import {
   SEED_STUDENTS,
 } from '../data/seed';
 
-const STORAGE_KEY = 'queuebit_state_v3';
+const STORAGE_KEY = 'queuebit_state_v6';
 
 interface PersistedState {
   user: User | null;
@@ -39,6 +39,9 @@ interface PersistedState {
   students: StudentSummary[];
   reviews: Review[];
   suggestions: Suggestion[];
+  rewardPoints: number;
+  claimedChallenges: string[];
+  redeemedRewards: { id: string; title: string; code: string; cost: number; redeemedAt: string }[];
   tokenSeq: number;
   promoCode: string;
 }
@@ -90,7 +93,10 @@ function loadInitialState(): PersistedState {
         students: Array.isArray(parsed.students) ? parsed.students : SEED_STUDENTS,
         reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
         suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
-        tokenSeq: typeof parsed.tokenSeq === 'number' ? parsed.tokenSeq : 106,
+        rewardPoints: typeof parsed.rewardPoints === 'number' ? parsed.rewardPoints : 180,
+        claimedChallenges: Array.isArray(parsed.claimedChallenges) ? parsed.claimedChallenges : [],
+        redeemedRewards: Array.isArray(parsed.redeemedRewards) ? parsed.redeemedRewards : [],
+        tokenSeq: typeof parsed.tokenSeq === 'number' ? parsed.tokenSeq : 114,
         promoCode: typeof parsed.promoCode === 'string' ? parsed.promoCode : '',
       };
     }
@@ -109,7 +115,10 @@ function loadInitialState(): PersistedState {
     students: SEED_STUDENTS,
     reviews: [],
     suggestions: [],
-    tokenSeq: 106,
+    rewardPoints: 180,
+    claimedChallenges: [],
+    redeemedRewards: [],
+    tokenSeq: 114,
     promoCode: '',
   };
 }
@@ -132,6 +141,9 @@ interface StoreContextValue {
   students: StudentSummary[];
   reviews: Review[];
   suggestions: Suggestion[];
+  rewardPoints: number;
+  claimedChallenges: string[];
+  redeemedRewards: { id: string; title: string; code: string; cost: number; redeemedAt: string }[];
   promoCode: string;
   cartDrawerOpen: boolean;
   setCartDrawerOpen: (open: boolean) => void;
@@ -214,6 +226,10 @@ interface StoreContextValue {
     details: string;
   }) => void;
   toggleSuggestionVote: (id: string) => void;
+
+  // Campus Food Rewards
+  claimChallenge: (challengeId: string, points: number, title: string) => void;
+  redeemReward: (rewardId: string, title: string, cost: number) => { ok: boolean; code?: string };
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -225,6 +241,29 @@ const STATUS_FLOW: OrderStatus[] = [
   'Ready for Pickup',
   'Completed',
 ];
+
+const AVATAR_GRADIENTS = [
+  'from-[#FF7138] to-[#FF9D5C]',
+  'from-[#9166FF] to-[#35D8FF]',
+  'from-[#22C55E] to-[#35D8FF]',
+  'from-[#FF4D6D] to-[#FF7138]',
+  'from-[#3B82F6] to-[#9166FF]',
+];
+
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+export function getAvatarGradient(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+}
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(loadInitialState);
@@ -274,15 +313,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       matched = DEMO_USERS.find((u) => u.role === role);
     }
     if (!matched) {
+      const derivedName =
+        normalized
+          .split('@')[0]
+          .replace(/[._-]/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase()) || 'Campus Student';
       matched = {
         id: `u-${Date.now()}`,
-        name: normalized.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Campus Student',
+        name: derivedName,
         email: normalized,
         role: role || 'student',
-        studentId: 'CS2025-101',
+        studentId: `QB2025-${Math.floor(100 + Math.random() * 899)}`,
         department: 'Computer Science',
         phone: '+91 98765 00000',
-        avatarInitials: (normalized[0] || 'S').toUpperCase() + (normalized[1] || 'T').toUpperCase(),
+        avatarInitials: getInitials(derivedName),
         joinedAt: new Date().toISOString().slice(0, 10),
         prefs: { orderUpdates: true, promoAlerts: true, queueReminders: true },
       };
@@ -341,7 +385,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const updateProfile = (patch: Partial<User>) => {
     setState((prev) => {
       if (!prev.user) return prev;
-      const updated = { ...prev.user, ...patch };
+      const nextName = patch.name ?? prev.user.name;
+      const updated = {
+        ...prev.user,
+        ...patch,
+        avatarInitials: getInitials(nextName),
+      };
       return { ...prev, user: updated };
     });
     showToast('Profile updated.', 'success');
@@ -599,17 +648,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         return c;
       });
-      return { ...prev, orders: nextOrders, counters: nextCounters };
+      return {
+        ...prev,
+        orders: nextOrders,
+        counters: nextCounters,
+        rewardPoints:
+          status === 'Completed' && targetOrder
+            ? prev.rewardPoints + Math.max(10, Math.round(targetOrder.total / 5))
+            : prev.rewardPoints,
+      };
     });
     if (targetOrder) {
+      const earnedPts = Math.max(10, Math.round(targetOrder.total / 5));
       pushNotification(
         `${targetOrder.tokenNumber} → ${status}`,
         status === 'Ready for Pickup'
           ? `Head to your pickup counter now — your food is ready!`
+          : status === 'Completed'
+          ? `Order collected! You earned +${earnedPts} Campus Reward pts.`
           : `Order status updated to ${status}.`,
         'order'
       );
-      showToast(`${targetOrder.tokenNumber} marked as ${status}`, 'info');
+      showToast(
+        status === 'Completed'
+          ? `${targetOrder.tokenNumber} completed • +${earnedPts} reward pts!`
+          : `${targetOrder.tokenNumber} marked as ${status}`,
+        status === 'Completed' ? 'success' : 'info'
+      );
     }
   };
 
@@ -798,6 +863,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   };
 
+  const claimChallenge = (challengeId: string, points: number, title: string) => {
+    setState((prev) => {
+      if (prev.claimedChallenges.includes(challengeId)) return prev;
+      return {
+        ...prev,
+        rewardPoints: prev.rewardPoints + points,
+        claimedChallenges: [...prev.claimedChallenges, challengeId],
+      };
+    });
+    pushNotification('Challenge Completed!', `Claimed +${points} pts for "${title}".`, 'promo');
+    showToast(`+${points} pts claimed!`, 'success');
+  };
+
+  const redeemReward = (rewardId: string, title: string, cost: number) => {
+    if (state.rewardPoints < cost) {
+      showToast(`Need ${cost - state.rewardPoints} more pts to redeem this.`, 'warning');
+      return { ok: false };
+    }
+    const code = `QB-${rewardId.toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`;
+    setState((prev) => ({
+      ...prev,
+      rewardPoints: prev.rewardPoints - cost,
+      redeemedRewards: [
+        { id: `rw-${Date.now()}`, title, code, cost, redeemedAt: new Date().toISOString() },
+        ...prev.redeemedRewards,
+      ],
+    }));
+    pushNotification('Reward Redeemed!', `Voucher ${code} unlocked for ${title}.`, 'promo');
+    showToast(`Redeemed ${title}! Code: ${code}`, 'success');
+    return { ok: true, code };
+  };
+
   return (
     <StoreContext.Provider
       value={{
@@ -812,6 +909,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         students: state.students,
         reviews: state.reviews,
         suggestions: state.suggestions,
+        rewardPoints: state.rewardPoints,
+        claimedChallenges: state.claimedChallenges,
+        redeemedRewards: state.redeemedRewards,
         promoCode: state.promoCode,
         cartDrawerOpen,
         setCartDrawerOpen,
@@ -849,6 +949,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addReview,
         addSuggestion,
         toggleSuggestionVote,
+        claimChallenge,
+        redeemReward,
       }}
     >
       {children}

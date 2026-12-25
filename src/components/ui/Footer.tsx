@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
               </div>
               <div>
                 <div className="font-display font-bold text-lg text-white leading-none">
-                  QUEUE<span className="text-[#FF7138]">BIT</span>
+                  CANTEEN <span className="text-[#FF7138]">QUEUE</span>
                 </div>
                 <div className="text-[9px] uppercase tracking-[0.22em] text-slate-400">
                   Smart Campus Canteen
@@ -40,9 +40,11 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5 text-sm text-slate-400">
               {[
                 { label: 'Food Menu', to: '/menu' },
+                { label: 'Fests & Carnivals', to: '/fests' },
                 { label: 'Live Queue Tracker', to: '/queue' },
                 { label: 'Student Dashboard', to: '/dashboard' },
                 { label: 'Reviews & Suggestions', to: '/reviews' },
+                { label: 'Campus Rewards', to: '/rewards' },
                 { label: 'Cart & Checkout', to: '/cart' },
               ].map((l) => (
                 <li key={l.to}>
@@ -111,7 +113,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <span>© 2026 QUEUEBIT Smart Campus Canteen. All rights reserved.</span>
+          <span>© 2026 Canteen Queue. All rights reserved.</span>
           <span>Payments & authentication run in labelled local demo mode.</span>
         </div>
       </div>

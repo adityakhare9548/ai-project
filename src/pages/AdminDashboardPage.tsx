@@ -19,6 +19,7 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
+  Upload,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -106,6 +107,101 @@ export const AdminDashboardPage: React.FC = () => {
       status: 'On Duty',
     });
     setStaffName('');
+  };
+
+  const downloadMenuTemplate = () => {
+    const template =
+      'name,category,price,prepTime,isVeg,stock,description,image\n' +
+      'Cheese Masala Dosa,South Indian,95,9,true,30,"Crispy dosa filled with spiced potato and melted cheese",https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=900&q=80\n' +
+      'Chicken Roll,Snacks,115,8,false,25,"Grilled chicken wrapped in flaky paratha with mint chutney",https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=900&q=80\n';
+    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'queuebit-menu-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Template downloaded! Open it in Orange or Excel.', 'info');
+  };
+
+  const parseCsvLine = (line: string): string[] => {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = !inQuotes;
+      } else if (ch === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '').replace(/\r/g, '');
+      const lines = text.split('\n').filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        showToast('CSV file looks empty. Add at least one dish row.', 'warning');
+        return;
+      }
+      const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const col = (name: string) => headers.indexOf(name.toLowerCase());
+      const nameIdx = col('name');
+      if (nameIdx === -1) {
+        showToast('Missing "name" column in CSV. Download the template first.', 'warning');
+        return;
+      }
+      let added = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const vals = parseCsvLine(lines[i]);
+        const name = vals[nameIdx]?.trim();
+        if (!name) continue;
+        const rawCat = vals[col('category')] || 'Snacks';
+        const validCat = (CATEGORIES.find((c) => c.toLowerCase() === rawCat.toLowerCase()) ||
+          'Snacks') as FoodCategory;
+        const price = Math.max(10, Number(vals[col('price')]) || 70);
+        const prepTime = Math.max(1, Number(vals[col('preptime')]) || 8);
+        const isVegRaw = String(vals[col('isveg')] ?? 'true').toLowerCase();
+        const isVeg = !['false', '0', 'no', 'non-veg', 'nonveg'].includes(isVegRaw);
+        const stock = Math.max(0, Number(vals[col('stock')]) || 25);
+        const description =
+          vals[col('description')] || 'Imported from Orange / CSV menu database.';
+        const image =
+          vals[col('image')] ||
+          'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80';
+
+        addMenuItem({
+          name,
+          description,
+          category: validCat,
+          price,
+          prepTime,
+          isVeg,
+          available: stock > 0,
+          stock,
+          tags: ['CSV Import'],
+          accentColor: isVeg ? '#FF7138' : '#9166FF',
+          image,
+        });
+        added++;
+      }
+      showToast(`Imported ${added} dish(es) from ${file.name}!`, 'success');
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   };
 
   const exportCSV = () => {
@@ -336,6 +432,36 @@ export const AdminDashboardPage: React.FC = () => {
       {/* INVENTORY */}
       {tab === 'inventory' && (
         <div className="space-y-6">
+          {/* Orange / Excel CSV Import */}
+          <GlassCard neon className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-display font-semibold text-base text-white">
+                Import Menu Database (Orange Data Mining / CSV)
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Download the template, edit in Orange or Excel, save as <code className="text-[#35D8FF]">.csv</code>, and upload here.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={downloadMenuTemplate}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/15 text-xs font-accent font-semibold text-slate-200 hover:border-white/30"
+              >
+                <Download className="w-3.5 h-3.5" /> Download Template
+              </button>
+              <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF7138] text-white text-xs font-accent font-semibold cursor-pointer hover:brightness-110">
+                <Upload className="w-3.5 h-3.5" /> Upload CSV
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleCsvUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </GlassCard>
+
           <GlassCard className="p-5">
             <h3 className="font-display font-semibold text-base text-white mb-4">
               Add New Menu Item
@@ -485,6 +611,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </button>
                     <button
                       onClick={() => removeStaffMember(s.id)}
+                      aria-label="Remove staff member"
                       className="p-1 text-slate-500 hover:text-rose-400"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

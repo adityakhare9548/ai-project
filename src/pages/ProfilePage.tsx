@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, LogOut, RotateCcw, Save } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { getAvatarGradient, getInitials, useStore } from '../context/StoreContext';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { FoodCard } from '../components/ui/FoodCard';
@@ -42,8 +42,13 @@ export const ProfilePage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF7138] via-[#9166FF] to-[#35D8FF] flex items-center justify-center font-display font-bold text-2xl text-white shadow-glow-purple">
-            {user.avatarInitials}
+          <div
+            key={user.id + user.name}
+            className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${getAvatarGradient(
+              user.email + user.name
+            )} flex items-center justify-center font-display font-bold text-2xl text-white shadow-lg transition-all`}
+          >
+            {getInitials(user.name)}
           </div>
           <div>
             <h1 className="font-display font-bold text-3xl text-white">{user.name}</h1>

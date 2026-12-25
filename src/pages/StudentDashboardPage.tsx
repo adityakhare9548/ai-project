@@ -17,6 +17,7 @@ import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { FoodCard } from '../components/ui/FoodCard';
 import { AnimatedCounter } from '../components/ui/AnimatedCounter';
+import { FoodRecommender } from '../components/ui/FoodRecommender';
 
 export const StudentDashboardPage: React.FC = () => {
   const { user, orders, menu, favourites, notifications, reorder, getQueueMetrics } = useStore();
@@ -61,7 +62,7 @@ export const StudentDashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <GlassCard
           neon
-          className="lg:col-span-7 p-6 sm:p-7 bg-gradient-to-br from-[#FF7138]/12 via-[#10121B] to-[#9166FF]/12"
+          className="lg:col-span-7 p-6 sm:p-7 bg-gradient-to-br from-[#FF7138]/15 via-[#10121B] to-[#9166FF]/15"
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -231,10 +232,13 @@ export const StudentDashboardPage: React.FC = () => {
         </section>
       )}
 
-      {/* Popular Dishes */}
+      {/* AI Food Recommendation */}
+      <FoodRecommender />
+
+      {/* Available Dishes */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-display font-bold text-2xl text-white">Popular Right Now</h2>
+          <h2 className="font-display font-bold text-2xl text-white">Suggested Dishes</h2>
           <Link to="/menu" className="text-xs text-[#35D8FF] hover:underline">
             See all →
           </Link>

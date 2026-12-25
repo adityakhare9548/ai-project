@@ -17,6 +17,7 @@ import { Queue3DScene } from '../components/three/Queue3DScene';
 import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
+import { SmartTokenCard } from '../components/ui/SmartTokenCard';
 import { OrderStatus } from '../types';
 
 const STEPS: { status: OrderStatus; label: string; desc: string }[] = [
@@ -28,7 +29,8 @@ const STEPS: { status: OrderStatus; label: string; desc: string }[] = [
 ];
 
 export const QueueTrackingPage: React.FC = () => {
-  const { orders, counters, user, getQueueMetrics, advanceOrderStatus } = useStore();
+  const { orders, counters, user, getQueueMetrics, advanceOrderStatus, updateOrderStatus } =
+    useStore();
   const [searchParams] = useSearchParams();
   const initialToken = searchParams.get('token') || '';
   const [searchToken, setSearchToken] = useState(initialToken);
@@ -143,44 +145,12 @@ export const QueueTrackingPage: React.FC = () => {
         <div className="lg:col-span-6 space-y-6">
           {selectedOrder ? (
             <GlassCard neon className="p-6 sm:p-8 relative overflow-hidden">
-              <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-                <div>
-                  <div className="text-xs uppercase tracking-[0.2em] text-slate-400">
-                    Tracking Digital Token
-                  </div>
-                  <motion.div
-                    key={selectedOrder.tokenNumber}
-                    initial={{ scale: 0.92, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="font-display font-bold text-5xl sm:text-6xl text-gradient mt-1"
-                  >
-                    {selectedOrder.tokenNumber}
-                  </motion.div>
-                  <div className="text-xs text-slate-300 mt-1">
-                    {selectedOrder.studentName} • {selectedOrder.studentId}
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-accent font-semibold border ${
-                      selectedOrder.status === 'Ready for Pickup'
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 animate-pulse'
-                        : selectedOrder.status === 'Preparing'
-                        ? 'bg-[#FF7138]/20 text-[#FF7138] border-[#FF7138]/50'
-                        : selectedOrder.status === 'Completed'
-                        ? 'bg-[#35D8FF]/20 text-[#35D8FF] border-[#35D8FF]/50'
-                        : 'bg-[#9166FF]/20 text-[#b79bff] border-[#9166FF]/50'
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {selectedOrder.status}
-                  </span>
-                  <div className="flex items-center justify-end gap-1.5 text-xs text-slate-400 mt-2">
-                    <MapPin className="w-3.5 h-3.5 text-[#35D8FF]" />
-                    {selectedCounter?.name || 'Counter 01'}
-                  </div>
-                </div>
+              <div className="mb-6">
+                <SmartTokenCard
+                  order={selectedOrder}
+                  counter={selectedCounter}
+                  onScanCollect={() => updateOrderStatus(selectedOrder.id, 'Completed')}
+                />
               </div>
 
               {/* Animated Progress Bar */}
@@ -279,17 +249,17 @@ export const QueueTrackingPage: React.FC = () => {
         {/* Right 3D Canteen Queue Visualization */}
         <div className="lg:col-span-6">
           <GlassCard neon className="p-4 h-[460px] flex flex-col">
-            <div className="flex items-center justify-between px-2 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-3">
               <div>
                 <h3 className="font-display font-semibold text-base text-white">
-                  3D Queue Environment
+                  Virtual 3D Canteen Map
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Drag to rotate • Capsules mirror live pending orders
+                  Drag to explore • Green = Less Busy, Orange = Busy, Cyan = Your Pickup
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-[#35D8FF]/15 text-[#35D8FF] text-[10px] font-accent font-semibold">
-                Interactive 3D
+                Live Map
               </span>
             </div>
             <div className="flex-1 min-h-0">
@@ -297,6 +267,7 @@ export const QueueTrackingPage: React.FC = () => {
                 counters={counters}
                 orders={orders}
                 activeOrderToken={selectedOrder?.tokenNumber}
+                activeCounterId={selectedOrder?.counterId}
               />
             </div>
           </GlassCard>

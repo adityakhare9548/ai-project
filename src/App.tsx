@@ -6,6 +6,7 @@ import { Footer } from './components/ui/Footer';
 import { CartDrawer } from './components/ui/CartDrawer';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { CustomCursor } from './components/ui/CustomCursor';
+import { DealsAnnouncement } from './components/ui/DealsAnnouncement';
 import { LandingPage } from './pages/LandingPage';
 import LineSpiral from './components/three/LineSpiral';
 import { useViewportQuality } from './hooks/useViewportQuality';
@@ -36,6 +37,12 @@ const ProfilePage = lazy(() =>
 const ReviewsPage = lazy(() =>
   import('./pages/ReviewsPage').then((m) => ({ default: m.ReviewsPage }))
 );
+const RewardsPage = lazy(() =>
+  import('./pages/RewardsPage').then((m) => ({ default: m.RewardsPage }))
+);
+const FestsPage = lazy(() =>
+  import('./pages/FestsPage').then((m) => ({ default: m.FestsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -46,10 +53,20 @@ function RouteFallback() {
 }
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (hash) {
+      const targetId = hash.slice(1);
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -89,6 +106,7 @@ export function App() {
 
           <div className="relative z-10 min-h-screen flex flex-col">
             <CustomCursor />
+            <DealsAnnouncement />
             <Navbar />
             <main className="flex-1">
               <Suspense fallback={<RouteFallback />}>
@@ -104,6 +122,8 @@ export function App() {
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/reviews" element={<ReviewsPage />} />
+                  <Route path="/rewards" element={<RewardsPage />} />
+                  <Route path="/fests" element={<FestsPage />} />
                   <Route path="*" element={<LandingPage />} />
                 </Routes>
               </Suspense>

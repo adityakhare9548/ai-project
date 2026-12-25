@@ -17,6 +17,7 @@ import { PROMO_CODES } from '../data/seed';
 import { Order, PaymentMethod } from '../types';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
+import { SmartTokenCard } from '../components/ui/SmartTokenCard';
 
 export const CartCheckoutPage: React.FC = () => {
   const {
@@ -84,15 +85,8 @@ export const CartCheckoutPage: React.FC = () => {
           <h1 className="font-display font-bold text-3xl sm:text-4xl text-white mt-2">
             Your Token is Ready!
           </h1>
-          <div className="my-7 p-6 rounded-2xl bg-gradient-to-br from-[#FF7138]/15 via-[#10121B] to-[#9166FF]/15 border border-white/15">
-            <div className="text-xs uppercase tracking-widest text-slate-400">Digital Token</div>
-            <div className="font-display font-bold text-5xl sm:text-6xl text-gradient mt-1">
-              {confirmedOrder.tokenNumber}
-            </div>
-            <div className="text-xs text-slate-300 mt-3">
-              Pickup at <span className="text-white font-semibold">{counter?.name}</span> • Est.
-              wait <span className="text-[#35D8FF] font-semibold">~{confirmedOrder.estimatedMinutes} min</span>
-            </div>
+          <div className="my-6 text-left">
+            <SmartTokenCard order={confirmedOrder} counter={counter} />
           </div>
           <p className="text-xs text-slate-400 mb-6">
             Total Paid (Demo): <span className="text-white font-semibold">₹{confirmedOrder.total.toFixed(2)}</span> via {confirmedOrder.paymentMethod}. No real money was charged.

@@ -1,22 +1,31 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, UtensilsCrossed, X } from 'lucide-react';
+import { Search, SlidersHorizontal, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { CATEGORIES } from '../data/seed';
 import { useStore } from '../context/StoreContext';
 import { FoodCard } from '../components/ui/FoodCard';
 import { GlassCard } from '../components/ui/GlassCard';
+import { FoodRecommender } from '../components/ui/FoodRecommender';
 import { FoodCategory } from '../types';
 
 type SortOption = 'popular' | 'price-asc' | 'price-desc' | 'rating' | 'prep';
 
 export const MenuPage: React.FC = () => {
   const { menu } = useStore();
+  const todaysSpecials = useMemo(
+    () =>
+      ['m1', 'm23', 'm35', 'm49', 'm15', 'm32']
+        .map((id) => menu.find((m) => m.id === id))
+        .filter((m): m is NonNullable<typeof m> => Boolean(m && m.available)),
+    [menu]
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCat = (searchParams.get('category') as FoodCategory | 'All') || 'All';
 
   const [category, setCategory] = useState<string>(initialCat);
   const [search, setSearch] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
+  const [nonVegOnly, setNonVegOnly] = useState(false);
   const [availableOnly, setAvailableOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(250);
   const [sortBy, setSortBy] = useState<SortOption>('popular');
@@ -33,6 +42,7 @@ export const MenuPage: React.FC = () => {
       .filter((item) => {
         if (category !== 'All' && item.category !== category) return false;
         if (vegOnly && !item.isVeg) return false;
+        if (nonVegOnly && item.isVeg) return false;
         if (availableOnly && !item.available) return false;
         if (item.price > maxPrice) return false;
         if (search.trim()) {
@@ -60,12 +70,13 @@ export const MenuPage: React.FC = () => {
             return (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || b.rating - a.rating;
         }
       });
-  }, [menu, category, vegOnly, availableOnly, maxPrice, search, sortBy]);
+  }, [menu, category, vegOnly, nonVegOnly, availableOnly, maxPrice, search, sortBy]);
 
   const resetFilters = () => {
     setCategory('All');
     setSearch('');
     setVegOnly(false);
+    setNonVegOnly(false);
     setAvailableOnly(false);
     setMaxPrice(250);
     setSortBy('popular');
@@ -88,6 +99,31 @@ export const MenuPage: React.FC = () => {
         </p>
       </div>
 
+      {/* Today's Special Dishes */}
+      {todaysSpecials.length > 0 && (
+        <section className="mb-10">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-xs font-accent uppercase tracking-[0.18em] text-[#FF7138]">
+                <Sparkles className="w-3.5 h-3.5" />
+                Chef’s Daily Pick
+              </div>
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-white mt-0.5">
+                Today’s Specials
+              </h2>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#FF7138]/15 border border-[#FF7138]/35 text-[11px] font-accent font-semibold text-[#FF7138]">
+              Fresh Today
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {todaysSpecials.slice(0, 3).map((item) => (
+              <FoodCard key={item.id} item={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Category Pills */}
       <div className="flex gap-2 overflow-x-auto pb-3 mb-6">
         {['All', ...CATEGORIES].map((cat) => {
@@ -109,6 +145,10 @@ export const MenuPage: React.FC = () => {
       </div>
 
       {/* Search & Controls */}
+      <div className="mb-8">
+        <FoodRecommender />
+      </div>
+
       <GlassCard className="p-4 sm:p-5 mb-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           {/* Search Input */}
@@ -132,16 +172,32 @@ export const MenuPage: React.FC = () => {
           </div>
 
           {/* Toggles */}
-          <div className="lg:col-span-3 flex items-center gap-3 flex-wrap">
+          <div className="lg:col-span-3 flex items-center gap-2 flex-wrap">
             <button
-              onClick={() => setVegOnly((v) => !v)}
+              onClick={() => {
+                setVegOnly((v) => !v);
+                setNonVegOnly(false);
+              }}
               className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
                 vegOnly
                   ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
                   : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white'
               }`}
             >
-              ● Veg Only
+              ● Veg
+            </button>
+            <button
+              onClick={() => {
+                setNonVegOnly((v) => !v);
+                setVegOnly(false);
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                nonVegOnly
+                  ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+                  : 'bg-white/[0.03] border-white/10 text-slate-300 hover:text-white'
+              }`}
+            >
+              ● Non-Veg
             </button>
             <button
               onClick={() => setAvailableOnly((v) => !v)}
@@ -182,7 +238,7 @@ export const MenuPage: React.FC = () => {
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               className="w-full px-3 py-2.5 rounded-xl bg-[#111420] border border-white/10 text-xs text-white focus:outline-none focus:border-[#9166FF]/60"
             >
-              <option value="popular">Sort: Popular</option>
+              <option value="popular">Sort: Featured</option>
               <option value="rating">Highest Rated</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
@@ -197,7 +253,7 @@ export const MenuPage: React.FC = () => {
         <span>
           Showing <span className="text-white font-semibold">{filtered.length}</span> dishes
         </span>
-        {(category !== 'All' || search || vegOnly || availableOnly || maxPrice < 250) && (
+        {(category !== 'All' || search || vegOnly || nonVegOnly || availableOnly || maxPrice < 250) && (
           <button onClick={resetFilters} className="text-[#35D8FF] hover:underline">
             Reset all filters
           </button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -15,7 +15,7 @@ import {
   Activity,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useStore } from '../../context/StoreContext';
+import { getAvatarGradient, getInitials, useStore } from '../../context/StoreContext';
 import ElectricBorder from '../three/ElectricBorder';
 
 export const Navbar: React.FC = () => {
@@ -31,7 +31,30 @@ export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const metrics = getQueueMetrics();
@@ -40,14 +63,21 @@ export const Navbar: React.FC = () => {
     { to: '/', label: 'Home' },
     { to: '/menu', label: 'Menu' },
     { to: '/queue', label: 'Live Queue' },
+    { to: '/fests', label: 'Fests' },
     { to: '/dashboard', label: 'Student' },
     { to: '/staff', label: 'Staff' },
     { to: '/admin', label: 'Admin' },
+    { to: '/rewards', label: 'Rewards' },
     { to: '/reviews', label: 'Reviews' },
   ];
 
+  const isLinkActive = (_to: string, routerActive: boolean) => routerActive;
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#08090F]/80 backdrop-blur-xl">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 border-b border-white/10 bg-[#08090F]/85 backdrop-blur-xl"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-4">
           {/* Logo */}
@@ -59,25 +89,25 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <div className="font-display font-bold text-lg tracking-tight leading-none text-white">
-                QUEUE<span className="text-[#FF7138]">BIT</span>
+                CANTEEN <span className="text-[#FF7138]">QUEUE</span>
               </div>
               <div className="text-[9px] uppercase tracking-[0.22em] text-slate-400 mt-0.5">
-                Smart Canteen
+                Smart Campus
               </div>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-2.5">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5" aria-label="Main navigation">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.to === '/'}
-                className="inline-flex"
+                className="inline-flex shrink-0"
               >
                 {({ isActive }) =>
-                  isActive ? (
+                  isLinkActive(link.to, isActive) ? (
                     <ElectricBorder
                       color="#FF7138"
                       glowColor="#FFB088"
@@ -92,12 +122,12 @@ export const Navbar: React.FC = () => {
                       borderRadius={8}
                       cursorRadius={70}
                     >
-                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-[#FF7138]/12 transition-colors">
+                      <span className="inline-flex items-center px-2 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium text-white bg-[#FF7138]/15 whitespace-nowrap transition-colors">
                         {link.label}
                       </span>
                     </ElectricBorder>
                   ) : (
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white bg-[#0B0D16]/60 border border-[#FF7138]/30 hover:border-[#FF7138]/75 hover:bg-[#FF7138]/10 hover:shadow-[0_0_12px_rgba(255,113,56,0.22)] transition-all">
+                    <span className="inline-flex items-center px-2 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-medium text-slate-300 hover:text-white bg-[#0B0D16]/60 border border-[#FF7138]/30 hover:border-[#FF7138]/75 hover:bg-[#FF7138]/10 hover:shadow-[0_0_12px_rgba(255,113,56,0.22)] whitespace-nowrap transition-all">
                       {link.label}
                     </span>
                   )
@@ -193,8 +223,13 @@ export const Navbar: React.FC = () => {
                   }}
                   className="inline-flex items-center gap-2 pl-1.5 pr-2.5 h-9 rounded-xl glass hover:border-white/20 transition-colors"
                 >
-                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#9166FF] to-[#35D8FF] text-[11px] font-bold text-white flex items-center justify-center">
-                    {user.avatarInitials}
+                  <div
+                    key={user.id + user.name}
+                    className={`w-6 h-6 rounded-lg bg-gradient-to-br ${getAvatarGradient(
+                      user.email + user.name
+                    )} text-[11px] font-bold text-white flex items-center justify-center transition-all`}
+                  >
+                    {getInitials(user.name)}
                   </div>
                   <span className="hidden sm:inline text-xs font-medium text-white max-w-[90px] truncate">
                     {user.name.split(' ')[0]}
@@ -266,7 +301,7 @@ export const Navbar: React.FC = () => {
             ) : (
               <Link
                 to="/auth"
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF7138] to-[#FF8A4C] text-xs font-accent font-semibold text-white shadow-glow-orange hover:brightness-110"
+                className="px-4 py-2 rounded-xl bg-[#FF7138] text-xs font-accent font-semibold text-white hover:bg-[#ff814d] transition-colors shrink-0"
               >
                 Sign In
               </Link>
@@ -302,7 +337,7 @@ export const Navbar: React.FC = () => {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     `px-4 py-2.5 rounded-xl text-sm font-medium ${
-                      isActive
+                      isLinkActive(link.to, isActive)
                         ? 'bg-[#FF7138]/15 text-[#FF7138] border border-[#FF7138]/30'
                         : 'text-slate-300 hover:bg-white/5'
                     }`

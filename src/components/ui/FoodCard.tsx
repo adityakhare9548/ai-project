@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, Heart, Minus, Plus, Star } from 'lucide-react';
+import { Clock, Heart, Minus, Plus } from 'lucide-react';
 import { MenuItem } from '../../types';
 import { useStore } from '../../context/StoreContext';
 import { GlassCard } from './GlassCard';
@@ -51,7 +51,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
         {/* Subtle gradient overlay */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090F]/90 via-transparent to-[#08090F]/30" />
 
-        {/* Veg/Non-veg + Category badge */}
+        {/* Veg/Non-veg indicator */}
         <div className="absolute top-3 left-3 flex items-center gap-2">
           <span
             title={item.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
@@ -65,11 +65,6 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
               }`}
             />
           </span>
-          {item.featured && (
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-accent font-medium bg-[#FF7138] text-white">
-              Popular
-            </span>
-          )}
         </div>
 
         {/* Favourite button */}
@@ -86,11 +81,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
         </button>
 
         {/* Bottom overlay meta */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur text-amber-300 font-medium">
-            <Star className={`w-3.5 h-3.5 ${item.reviewCount > 0 ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}`} />
-            {item.reviewCount > 0 ? item.rating.toFixed(1) : 'New'}
-          </span>
+        <div className="absolute bottom-3 right-3 flex items-center justify-end text-xs">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur text-slate-200">
             <Clock className="w-3 h-3 text-[#35D8FF]" />
             {item.prepTime} min

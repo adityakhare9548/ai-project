@@ -47,7 +47,7 @@ export const AuthPage: React.FC = () => {
           Demo Mode
         </div>
         <h1 className="font-display font-bold text-4xl text-white leading-tight">
-          Access Your <span className="text-gradient">QUEUEBIT</span> Workspace
+          Access Your <span className="text-gradient">Canteen Queue</span> Workspace
         </h1>
         <p className="text-sm text-slate-400 leading-relaxed">
           No backend auth server is connected in this local environment. Use any quick role login

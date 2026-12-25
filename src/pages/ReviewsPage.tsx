@@ -76,7 +76,7 @@ export const ReviewsPage: React.FC = () => {
             Reviews & Suggestions
           </h1>
           <p className="text-sm text-slate-400 mt-2 max-w-2xl">
-            Every rating on QUEUEBIT comes strictly from real submitted reviews — zero pre-filled
+            Every rating on Canteen Queue comes strictly from real submitted reviews — zero pre-filled
             or fake scores. Share your dining experience or suggest improvements.
           </p>
         </div>

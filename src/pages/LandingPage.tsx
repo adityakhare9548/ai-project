@@ -5,16 +5,20 @@ import gsap from 'gsap';
 import {
   Activity,
   ArrowRight,
+  Bell,
   CakeSlice,
+  Calendar,
   Clock,
   Coffee,
   Cookie,
   Flame,
+  MapPin,
   Sandwich,
   ShieldCheck,
   Smartphone,
   Soup,
   Star,
+  Ticket,
   Timer,
   Users,
   UtensilsCrossed,
@@ -28,6 +32,7 @@ import { FoodCard } from '../components/ui/FoodCard';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { CATEGORIES } from '../data/seed';
+import { FEST_EVENTS } from '../data/fests';
 import { useStore } from '../context/StoreContext';
 import { useViewportQuality } from '../hooks/useViewportQuality';
 
@@ -46,7 +51,7 @@ const CATEGORY_META: Record<
 };
 
 export const LandingPage: React.FC = () => {
-  const { menu, counters, orders, reviews, suggestions, getQueueMetrics } = useStore();
+  const { menu, counters, orders, reviews, suggestions, getQueueMetrics, showToast } = useStore();
   const { isMobile } = useViewportQuality();
   const navigate = useNavigate();
   const heroTitleRef = useRef<HTMLDivElement>(null);
@@ -414,14 +419,14 @@ export const LandingPage: React.FC = () => {
         </GlassCard>
       </section>
 
-      {/* WHY CHOOSE QUEUEBIT */}
+      {/* WHY CHOOSE CANTEEN QUEUE */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-accent uppercase tracking-[0.2em] text-[#FF7138]">
             Built For Speed
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mt-2">
-            Why Students & Staff Love Queuebit
+            Why Students & Staff Love Canteen Queue
           </h2>
         </div>
 
@@ -455,6 +460,103 @@ export const LandingPage: React.FC = () => {
               </div>
               <h3 className="font-display font-semibold text-xl text-white mb-2">{f.title}</h3>
               <p className="text-sm text-slate-400 leading-relaxed">{f.desc}</p>
+            </GlassCard>
+          ))}
+        </div>
+      </section>
+
+      {/* CAMPUS FESTS & CARNIVAL EVENTS */}
+      <section id="fests" className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <span className="text-xs font-accent uppercase tracking-[0.18em] text-[#FF7138]">
+              Fests & Carnivals
+            </span>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-[-0.02em] text-white mt-2">
+              Upcoming Campus Food Events
+            </h2>
+          </div>
+          <MagneticButton variant="outline" size="sm" onClick={() => navigate('/fests')}>
+            All Fests & Menus
+            <ArrowRight className="w-3.5 h-3.5" />
+          </MagneticButton>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {FEST_EVENTS.map((ev) => (
+            <GlassCard key={ev.id} tilt neon className="overflow-hidden flex flex-col h-full">
+              <div
+                onClick={() => navigate(`/fests?event=${ev.id}`)}
+                className="relative h-40 overflow-hidden cursor-pointer bg-[#0B0D16]"
+              >
+                <img
+                  src={ev.bannerImage}
+                  alt={ev.title}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#10121B] via-[#10121B]/30 to-transparent" />
+                <span
+                  className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-accent font-semibold border backdrop-blur-md"
+                  style={{
+                    background: '#08090FCC',
+                    borderColor: `${ev.accent}55`,
+                    color: ev.accent,
+                  }}
+                >
+                  <Ticket className="w-3 h-3" />
+                  {ev.perk}
+                </span>
+                <span className="absolute bottom-2.5 right-3 px-2 py-0.5 rounded-md bg-black/60 text-[10px] font-medium text-slate-200 border border-white/10">
+                  {ev.dishes.length} Dishes
+                </span>
+              </div>
+
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/fests?event=${ev.id}`)}
+                    className="text-left font-display font-bold text-xl text-white hover:text-[#FF7138] transition-colors"
+                  >
+                    {ev.title}
+                  </button>
+                  <p className="text-sm text-slate-400 leading-relaxed">{ev.tagline}</p>
+                  <div className="space-y-1.5 pt-2 text-xs text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: ev.accent }} />
+                      <span>
+                        {ev.date} • {ev.hours}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                      <span>{ev.location}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="pt-5 mt-5 border-t border-white/10 flex gap-2.5">
+                  <MagneticButton
+                    size="sm"
+                    className="flex-1"
+                    onClick={() => navigate(`/fests?event=${ev.id}`)}
+                  >
+                    View Fest & Menu
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </MagneticButton>
+                  <MagneticButton
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Set reminder for ${ev.title}`}
+                    onClick={() => showToast(`Reminder set for ${ev.title}!`, 'success')}
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                  </MagneticButton>
+                </div>
+              </div>
             </GlassCard>
           ))}
         </div>
@@ -512,9 +614,8 @@ export const LandingPage: React.FC = () => {
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
                         key={i}
-                        className={`w-4 h-4 ${
-                          i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-700'
-                        }`}
+                        className={`w-4 h-4 ${i < r.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-700'
+                          }`}
                       />
                     ))}
                   </div>

@@ -253,7 +253,7 @@ const HeroFallback = () => (
   <div className="relative h-full w-full flex items-center justify-center overflow-hidden">
     <div className="absolute w-72 h-72 rounded-full bg-[#FF7138]/15 blur-3xl" />
     <div className="relative glass rounded-2xl p-8 text-center">
-      <div className="font-display text-2xl font-bold text-white tracking-tight">QUEUEBIT</div>
+      <div className="font-display text-2xl font-bold text-white tracking-tight">CANTEEN QUEUE</div>
       <div className="text-xs text-slate-400 mt-1">Interactive 3D view available on WebGL devices</div>
     </div>
   </div>
