@@ -12,7 +12,9 @@ import {
 } from 'recharts';
 import {
   BarChart3,
+  BrainCircuit,
   Clock,
+  Database,
   Download,
   IndianRupee,
   Package,
@@ -28,10 +30,13 @@ import { CATEGORIES, PEAK_HOURS_DATA, REVENUE_DATA } from '../data/seed';
 import { FoodCategory } from '../types';
 import { GlassCard } from '../components/ui/GlassCard';
 import { AnimatedCounter } from '../components/ui/AnimatedCounter';
+import { DatasetManagement } from '../components/admin/DatasetManagement';
+import { useMlLivePrediction } from '../hooks/useMlLivePrediction';
 
 export const AdminDashboardPage: React.FC = () => {
   const {
     orders,
+    counters,
     menu,
     staff,
     students,
@@ -44,8 +49,18 @@ export const AdminDashboardPage: React.FC = () => {
     showToast,
   } = useStore();
 
+  const activeOrdersCount = orders.filter(
+    (o) => o.status !== 'Completed' && o.status !== 'Rejected'
+  ).length;
+  const openCountersCount = Math.max(1, counters.filter((c) => c.status !== 'Paused').length);
+  const mlLive = useMlLivePrediction({
+    peopleInQueue: activeOrdersCount,
+    countersOpen: openCountersCount,
+  });
+
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('weekly');
-  const [tab, setTab] = useState<'overview' | 'inventory' | 'people' | 'reports'>('overview');
+  const [tab, setTab] = useState<'overview' | 'ml' | 'inventory' | 'people' | 'reports'>('overview');
+  const [failedDishImages, setFailedDishImages] = useState<Record<string, boolean>>({});
 
   // New dish form
   const [newName, setNewName] = useState('');
@@ -308,6 +323,7 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'overview', label: 'Analytics Overview', icon: BarChart3 },
+          { id: 'ml', label: 'Dataset Management', icon: Database },
           { id: 'inventory', label: 'Menu & Inventory', icon: Package },
           { id: 'people', label: 'Staff & Students', icon: Users },
           { id: 'reports', label: 'Order Reports', icon: Download },
@@ -330,6 +346,42 @@ export const AdminDashboardPage: React.FC = () => {
       {/* OVERVIEW */}
       {tab === 'overview' && (
         <div className="space-y-6">
+          {/* ML Model Quick Status Card */}
+          <GlassCard className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#35D8FF]/25">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-[#9166FF]/15 border border-[#9166FF]/40 flex items-center justify-center shrink-0">
+                <BrainCircuit className="w-5 h-5 text-[#9166FF]" />
+              </div>
+              <div>
+                <div className="font-display font-bold text-base text-white">
+                  {mlLive.trained
+                    ? `AI Model Active • MAE ${mlLive.modelStatus?.metrics?.mae ?? '—'} min • R² ${
+                        mlLive.modelStatus?.metrics?.r2 ?? '—'
+                      }`
+                    : mlLive.offline
+                    ? 'Python ML Backend Offline'
+                    : 'AI Model Not Trained Yet'}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {mlLive.trained
+                    ? `${mlLive.modelStatus?.dataset_size ?? 0} dataset rows • ${
+                        mlLive.modelStatus?.train_records ?? 0
+                      } train rows • Live prediction: ${
+                        mlLive.prediction?.estimated_wait_minutes ?? '—'
+                      } min`
+                    : 'Open Dataset Management to upload a CSV and train the Random Forest model.'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab('ml')}
+              className="px-4 py-2 rounded-xl bg-[#FF7138] hover:bg-[#ff814d] text-white text-xs font-accent font-semibold transition-colors self-start sm:self-center shrink-0"
+            >
+              Manage Dataset & ML →
+            </button>
+          </GlassCard>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Revenue Chart */}
             <GlassCard neon className="lg:col-span-8 p-6">
@@ -406,22 +458,48 @@ export const AdminDashboardPage: React.FC = () => {
               {popularDishes.map((dish) => (
                 <div
                   key={dish.id}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5"
+                  className="overflow-hidden rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#FF7138]/40 transition-colors flex flex-col"
                 >
-                  <img
-                    src={dish.image}
-                    alt={dish.name}
-                    className="w-12 h-12 rounded-lg object-cover shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-white truncate">{dish.name}</div>
-                    <div className="text-[11px] text-slate-400">
-                      {dish.reviewCount > 0
-                        ? `${dish.reviewCount} reviews • ★ ${dish.rating.toFixed(1)}`
-                        : 'No reviews yet'}
+                  <div className="relative aspect-[16/10] bg-[#131622] overflow-hidden">
+                    {!failedDishImages[dish.id] ? (
+                      <img
+                        src={dish.image}
+                        alt={dish.name}
+                        loading="lazy"
+                        onError={() =>
+                          setFailedDishImages((p) => ({ ...p, [dish.id]: true }))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-1">
+                        <Package className="w-6 h-6 opacity-60" />
+                        <span className="text-[11px]">{dish.name}</span>
+                      </div>
+                    )}
+                    <span
+                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-md border ${
+                        dish.isVeg
+                          ? 'bg-emerald-950/75 border-emerald-500/50 text-emerald-300'
+                          : 'bg-rose-950/75 border-rose-500/50 text-rose-300'
+                      }`}
+                    >
+                      {dish.isVeg ? 'Veg' : 'Non-Veg'}
+                    </span>
+                  </div>
+                  <div className="p-3.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-white truncate">{dish.name}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {dish.reviewCount > 0
+                          ? `${dish.reviewCount} reviews • ★ ${dish.rating.toFixed(1)}`
+                          : `${dish.category} • Stock: ${dish.stock}`}
+                      </div>
+                    </div>
+                    <div className="font-display font-bold text-sm text-[#35D8FF] shrink-0">
+                      ₹{dish.price}
                     </div>
                   </div>
-                  <div className="font-display font-bold text-sm text-[#35D8FF]">₹{dish.price}</div>
                 </div>
               ))}
             </div>
@@ -646,6 +724,9 @@ export const AdminDashboardPage: React.FC = () => {
           </GlassCard>
         </div>
       )}
+
+      {/* DATASET MANAGEMENT & ML */}
+      {tab === 'ml' && <DatasetManagement />}
 
       {/* REPORTS */}
       {tab === 'reports' && (

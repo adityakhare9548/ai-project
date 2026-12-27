@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BrainCircuit,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { GlassCard } from '../components/ui/GlassCard';
+import { useMlLivePrediction } from '../hooks/useMlLivePrediction';
 import { OrderStatus, PickupCounter } from '../types';
 
 export const StaffDashboardPage: React.FC = () => {
@@ -48,6 +50,11 @@ export const StaffDashboardPage: React.FC = () => {
   ).length;
   const readyCount = orders.filter((o) => o.status === 'Ready for Pickup').length;
   const incomingCount = orders.filter((o) => o.status === 'Order Placed').length;
+  const openCounters = Math.max(1, counters.filter((c) => c.status !== 'Paused').length);
+  const ml = useMlLivePrediction({
+    peopleInQueue: activeCount,
+    countersOpen: openCounters,
+  });
 
   const badgeStyle = (status: OrderStatus) => {
     switch (status) {
@@ -98,6 +105,42 @@ export const StaffDashboardPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* AI Queue Load Banner */}
+      <GlassCard className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#35D8FF]/15 border border-[#35D8FF]/35 flex items-center justify-center shrink-0">
+            <BrainCircuit className="w-5 h-5 text-[#35D8FF]" />
+          </div>
+          <div>
+            <div className="text-sm font-display font-semibold text-white">
+              {ml.prediction
+                ? `AI Predicted Queue Wait: ${ml.prediction.estimated_wait_minutes} min`
+                : ml.offline
+                ? 'AI Prediction Server Offline'
+                : 'AI Model Not Trained Yet'}
+            </div>
+            <div className="text-xs text-slate-400">
+              {ml.prediction
+                ? `${activeCount} active orders • ${openCounters} open counter(s) • RandomForestRegressor`
+                : 'Ask admin to upload a CSV dataset and train the model in Admin → Dataset Management.'}
+            </div>
+          </div>
+        </div>
+        {ml.prediction && (
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-accent font-semibold border self-start sm:self-center ${
+              ml.prediction.status === 'Low'
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                : ml.prediction.status === 'Moderate'
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+            }`}
+          >
+            {ml.prediction.status} Load
+          </span>
+        )}
+      </GlassCard>
 
       {/* Pickup Counter Controls */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -24,3 +24,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Python ML backend virtualenv & generated artifacts
+backend/.venv/
+__pycache__/
+*.pyc
+backend/artifacts/
+backend/data/

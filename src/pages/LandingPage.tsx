@@ -419,14 +419,14 @@ export const LandingPage: React.FC = () => {
         </GlassCard>
       </section>
 
-      {/* WHY CHOOSE CANTEEN QUEUE */}
+      {/* WHY CHOOSE SMARTQ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="text-xs font-accent uppercase tracking-[0.2em] text-[#FF7138]">
             Built For Speed
           </span>
           <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mt-2">
-            Why Students & Staff Love Canteen Queue
+            Why Students & Staff Love SmartQ
           </h2>
         </div>
 

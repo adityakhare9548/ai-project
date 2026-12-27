@@ -18,6 +18,7 @@ import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 import { GlassCard } from '../components/ui/GlassCard';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { SmartTokenCard } from '../components/ui/SmartTokenCard';
+import { AiWaitPredictor } from '../components/ui/AiWaitPredictor';
 import { OrderStatus } from '../types';
 
 const STEPS: { status: OrderStatus; label: string; desc: string }[] = [
@@ -138,6 +139,9 @@ export const QueueTrackingPage: React.FC = () => {
           </GlassCard>
         ))}
       </div>
+
+      {/* AI-Based Waiting Time Predictor (Real Trained ML Model) */}
+      <AiWaitPredictor />
 
       {/* Main Active Token Tracker + 3D View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

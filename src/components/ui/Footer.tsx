@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
               </div>
               <div>
                 <div className="font-display font-bold text-lg text-white leading-none">
-                  CANTEEN <span className="text-[#FF7138]">QUEUE</span>
+                  SMART<span className="text-[#FF7138]">Q</span>
                 </div>
                 <div className="text-[9px] uppercase tracking-[0.22em] text-slate-400">
                   Smart Campus Canteen
@@ -25,8 +25,8 @@ export const Footer: React.FC = () => {
               </div>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed mb-4">
-              Zero waiting lines. Smart digital tokens. Real-time campus kitchen synchronization
-              designed for the next generation of students.
+              Order ahead, get a digital token, and pick up your food when it is ready — built for
+              busy campus schedules.
             </p>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-slate-300">
               <span className="w-2 h-2 rounded-full bg-[#35D8FF] animate-pulse" />
@@ -113,7 +113,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-12 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <span>© 2026 Canteen Queue. All rights reserved.</span>
+          <span>© 2026 SmartQ. All rights reserved.</span>
           <span>Payments & authentication run in labelled local demo mode.</span>
         </div>
       </div>

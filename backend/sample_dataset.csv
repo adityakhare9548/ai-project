@@ -1,0 +1,61 @@
+Number_of_People,Counters_Open,Avg_Service_Time,Time_of_Day,Queue_Type,Waiting_Time
+5,2,2.5,Morning,Express,6.2
+12,2,3.0,Morning,Regular,18.4
+8,3,2.2,Morning,Express,5.9
+24,3,3.1,Afternoon,Regular,25.0
+30,2,3.4,Afternoon,Regular,51.2
+18,4,2.8,Afternoon,Express,12.6
+10,3,2.0,Morning,Beverages,6.8
+22,2,3.2,Evening,Fast Food,35.4
+14,3,2.5,Evening,Beverages,11.8
+6,2,2.0,Evening,Express,6.0
+28,3,3.3,Afternoon,Fast Food,30.8
+16,2,2.8,Morning,Fast Food,22.4
+20,3,2.9,Evening,Regular,19.5
+35,4,3.2,Afternoon,Regular,28.1
+9,2,2.4,Morning,Beverages,10.7
+15,3,2.6,Morning,Regular,13.2
+27,2,3.5,Afternoon,Fast Food,47.3
+11,2,2.3,Evening,Express,12.9
+4,1,2.5,Morning,Express,9.8
+19,3,2.7,Afternoon,Beverages,17.0
+25,3,3.0,Evening,Fast Food,25.3
+13,2,2.8,Evening,Regular,18.1
+7,2,2.2,Morning,Fast Food,7.7
+32,4,3.1,Afternoon,Regular,24.8
+17,2,3.0,Afternoon,Express,25.5
+21,3,2.6,Morning,Fast Food,18.2
+3,1,2.0,Evening,Beverages,6.1
+29,3,3.4,Evening,Regular,33.0
+14,4,2.5,Afternoon,Express,8.9
+23,2,3.1,Morning,Regular,35.7
+8,2,2.3,Afternoon,Beverages,9.2
+16,3,2.8,Evening,Fast Food,15.0
+26,4,2.9,Afternoon,Express,18.9
+6,3,2.1,Morning,Beverages,4.3
+19,2,3.2,Evening,Fast Food,30.4
+33,3,3.5,Afternoon,Regular,38.5
+12,3,2.4,Morning,Express,9.6
+9,1,2.6,Evening,Beverages,23.2
+22,4,2.8,Afternoon,Fast Food,15.4
+15,2,3.0,Morning,Regular,22.5
+11,3,2.2,Evening,Express,8.1
+28,4,3.1,Afternoon,Regular,21.7
+7,1,2.4,Morning,Fast Food,16.8
+20,2,3.0,Evening,Regular,30.1
+13,3,2.5,Afternoon,Beverages,10.8
+31,3,3.3,Afternoon,Fast Food,34.2
+10,2,2.1,Morning,Express,10.5
+18,4,2.6,Evening,Fast Food,11.9
+24,3,3.2,Morning,Regular,25.8
+5,1,2.2,Afternoon,Beverages,11.0
+17,3,2.7,Evening,Regular,15.3
+14,2,2.9,Morning,Fast Food,20.3
+26,3,3.0,Afternoon,Regular,26.1
+8,2,2.0,Evening,Beverages,8.0
+12,2,2.7,Afternoon,Express,16.2
+29,4,3.2,Evening,Fast Food,23.4
+6,2,2.5,Morning,Regular,7.5
+21,3,2.8,Morning,Fast Food,19.6
+15,3,2.4,Evening,Express,12.0
+34,4,3.3,Afternoon,Regular,28.2

@@ -114,18 +114,27 @@ export const FoodRecommender: React.FC = () => {
     [soldOutItems, menu]
   );
 
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
   const miniCard = (item: MenuItem, tag: string) => (
     <div
       key={item.id}
-      className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-[#FF7138]/40 transition-colors"
+      className="flex items-center gap-3.5 p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-[#FF7138]/40 transition-colors"
     >
-      <Link to={`/menu/${item.id}`} className="shrink-0">
-        <img
-          src={item.image}
-          alt={item.name}
-          className="w-14 h-14 rounded-lg object-cover bg-[#131622]"
-          loading="lazy"
-        />
+      <Link to={`/menu/${item.id}`} className="shrink-0 block w-20 h-16 rounded-lg overflow-hidden bg-[#131622] border border-white/10">
+        {!failedImages[item.id] ? (
+          <img
+            src={item.image}
+            alt={item.name}
+            onError={() => setFailedImages((p) => ({ ...p, [item.id]: true }))}
+            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-slate-500">
+            <Utensils className="w-5 h-5" />
+          </div>
+        )}
       </Link>
       <div className="min-w-0 flex-1">
         <span className="text-[10px] font-accent text-[#FF7138] block">{tag}</span>

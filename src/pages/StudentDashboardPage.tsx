@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowRight,
   Bell,
+  BrainCircuit,
   Clock,
   Heart,
   RotateCcw,
@@ -18,9 +19,11 @@ import { MagneticButton } from '../components/ui/MagneticButton';
 import { FoodCard } from '../components/ui/FoodCard';
 import { AnimatedCounter } from '../components/ui/AnimatedCounter';
 import { FoodRecommender } from '../components/ui/FoodRecommender';
+import { useMlLivePrediction } from '../hooks/useMlLivePrediction';
 
 export const StudentDashboardPage: React.FC = () => {
-  const { user, orders, menu, favourites, notifications, reorder, getQueueMetrics } = useStore();
+  const { user, orders, counters, menu, favourites, notifications, reorder, getQueueMetrics } =
+    useStore();
   const navigate = useNavigate();
 
   const myOrders = orders.filter((o) => (user ? o.userId === user.id : false));
@@ -31,6 +34,11 @@ export const StudentDashboardPage: React.FC = () => {
   const favDishes = menu.filter((m) => favourites.includes(m.id));
   const popularDishes = menu.filter((m) => m.popular && m.available).slice(0, 4);
   const metrics = getQueueMetrics(activeOrder?.id);
+  const openCounters = Math.max(1, counters.filter((c) => c.status !== 'Paused').length);
+  const ml = useMlLivePrediction({
+    peopleInQueue: metrics.totalPending,
+    countersOpen: openCounters,
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -44,8 +52,8 @@ export const StudentDashboardPage: React.FC = () => {
             Welcome back, {user?.name?.split(' ')[0] || 'Student'}
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            {user?.department || 'Campus'} • ID: {user?.studentId || 'DEMO'} — Your live canteen
-            command center.
+            {user?.department || 'Campus'} • ID: {user?.studentId || 'DEMO'} — Your active orders,
+            saved favourites, and quick reorders.
           </p>
         </div>
         <div className="flex gap-3">
@@ -103,12 +111,34 @@ export const StudentDashboardPage: React.FC = () => {
 
         <div className="lg:col-span-5 grid grid-cols-2 gap-4">
           <GlassCard className="p-5 flex flex-col justify-between">
-            <Clock className="w-5 h-5 text-[#FF7138]" />
+            <div className="flex items-center justify-between gap-2">
+              <Clock className="w-5 h-5 text-[#FF7138]" />
+              {ml.prediction && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-accent font-semibold border ${
+                    ml.prediction.status === 'Low'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                      : ml.prediction.status === 'Moderate'
+                      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                      : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                  }`}
+                >
+                  <BrainCircuit className="w-2.5 h-2.5" />
+                  {ml.prediction.status}
+                </span>
+              )}
+            </div>
             <div>
               <div className="font-display font-bold text-3xl text-white">
-                <AnimatedCounter value={metrics.estimatedWaitMinutes} suffix="m" />
+                {ml.prediction ? (
+                  <span>{ml.prediction.estimated_wait_minutes}m</span>
+                ) : (
+                  <AnimatedCounter value={metrics.estimatedWaitMinutes} suffix="m" />
+                )}
               </div>
-              <div className="text-xs text-slate-400 mt-0.5">Est. Wait Time</div>
+              <div className="text-xs text-slate-400 mt-0.5">
+                {ml.prediction ? 'AI Predicted Wait' : 'Est. Wait Time'}
+              </div>
             </div>
           </GlassCard>
           <GlassCard className="p-5 flex flex-col justify-between">

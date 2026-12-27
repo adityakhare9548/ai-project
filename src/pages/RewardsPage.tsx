@@ -78,29 +78,92 @@ export const RewardsPage: React.FC = () => {
   );
 
   const leaderboard = useMemo(() => {
-    const base = students.map((s) => ({
-      id: s.id,
-      name: s.name,
-      studentId: s.studentId,
-      department: s.department,
-      points:
-        user && s.studentId === user.studentId
-          ? Math.max(rewardPoints, Math.round(s.totalOrders * 15))
-          : Math.round(s.totalOrders * 15),
-      isMe: Boolean(user && s.studentId === user.studentId),
-    }));
-    if (user && !base.some((b) => b.isMe)) {
-      base.push({
+    // Aggregate live points & order counts from the orders array (past 7 days + active session)
+    const now = Date.now();
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const liveByStudentId = new Map<
+      string,
+      { name: string; points: number; completedOrders: number; activeOrders: number }
+    >();
+
+    for (const order of orders) {
+      if (order.status === 'Rejected') continue;
+      const createdTs = new Date(order.createdAt).getTime();
+      const isThisWeek = Number.isNaN(createdTs) || now - createdTs <= weekMs;
+      if (!isThisWeek) continue;
+
+      const sid = (order.studentId || order.userId || order.studentName).trim();
+      const entry = liveByStudentId.get(sid) || {
+        name: order.studentName,
+        points: 0,
+        completedOrders: 0,
+        activeOrders: 0,
+      };
+      if (order.status === 'Completed') {
+        entry.completedOrders += 1;
+        entry.points += Math.max(10, Math.round(order.total / 5));
+      } else {
+        entry.activeOrders += 1;
+        entry.points += 5; // live engagement boost for active orders
+      }
+      entry.name = order.studentName || entry.name;
+      liveByStudentId.set(sid, entry);
+    }
+
+    const rows: {
+      id: string;
+      name: string;
+      studentId: string;
+      department: string;
+      points: number;
+      weeklyOrders: number;
+      isMe: boolean;
+    }[] = students.map((s) => {
+      const live = liveByStudentId.get(s.studentId);
+      if (live) liveByStudentId.delete(s.studentId);
+      const isMe = Boolean(user && s.studentId === user.studentId);
+      const basePoints = Math.round(s.totalOrders * 15);
+      const livePoints = live ? live.points : 0;
+      return {
+        id: s.id,
+        name: s.name,
+        studentId: s.studentId,
+        department: s.department,
+        points: isMe ? Math.max(rewardPoints, basePoints + livePoints) : basePoints + livePoints,
+        weeklyOrders: (live?.completedOrders ?? 0) + (live?.activeOrders ?? 0),
+        isMe,
+      };
+    });
+
+    // Include any student who placed/completed orders but wasn't in the initial students roster
+    for (const [sid, live] of liveByStudentId.entries()) {
+      const isMe = Boolean(user && (sid === user.studentId || sid === user.id));
+      rows.push({
+        id: `live-${sid}`,
+        name: isMe && user ? user.name : live.name,
+        studentId: sid,
+        department: isMe && user ? user.department || 'Campus' : 'Campus Student',
+        points: isMe ? Math.max(rewardPoints, live.points) : live.points,
+        weeklyOrders: live.completedOrders + live.activeOrders,
+        isMe,
+      });
+    }
+
+    // Ensure the currently logged-in user always appears on the leaderboard
+    if (user && !rows.some((r) => r.isMe)) {
+      rows.push({
         id: user.id,
         name: user.name,
         studentId: user.studentId || 'YOU',
         department: user.department || 'Campus',
         points: rewardPoints,
+        weeklyOrders: 0,
         isMe: true,
       });
     }
-    return base.sort((a, b) => b.points - a.points);
-  }, [students, user, rewardPoints]);
+
+    return rows.sort((a, b) => b.points - a.points || b.weeklyOrders - a.weeklyOrders);
+  }, [students, orders, user, rewardPoints]);
 
   const champion = leaderboard[0];
 
@@ -113,11 +176,11 @@ export const RewardsPage: React.FC = () => {
             Campus Food Rewards
           </span>
           <h1 className="font-display font-bold text-3xl sm:text-5xl tracking-[-0.02em] text-white mt-1">
-            Eat, Earn & Unlock Perks
+            Campus Food Rewards
           </h1>
           <p className="text-sm text-slate-400 mt-2 max-w-xl">
-            Earn points automatically on every completed order (1 pt per ₹5 spent), beat daily
-            challenges, unlock student discounts, and compete for the weekly crown.
+            Earn 1 point for every ₹5 spent on completed orders. Complete daily challenges, climb
+            the weekly board, and redeem points for canteen discounts.
           </p>
         </div>
 
@@ -244,9 +307,15 @@ export const RewardsPage: React.FC = () => {
 
         {/* Weekly Leaderboard */}
         <GlassCard className="lg:col-span-6 p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" />
-            <h2 className="font-display font-bold text-xl text-white">Weekly Leaderboard</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-amber-400" />
+              <h2 className="font-display font-bold text-xl text-white">Weekly Leaderboard</h2>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-accent font-semibold text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live Updates
+            </span>
           </div>
 
           <div className="space-y-2.5">
@@ -279,7 +348,14 @@ export const RewardsPage: React.FC = () => {
                     <div className="text-sm font-semibold text-white">
                       {row.name} {row.isMe && <span className="text-[#FF7138] text-xs">(You)</span>}
                     </div>
-                    <div className="text-[11px] text-slate-400">{row.department}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {row.department}
+                      {row.weeklyOrders > 0 && (
+                        <span className="text-[#35D8FF]">
+                          {' '}• {row.weeklyOrders} order{row.weeklyOrders > 1 ? 's' : ''} this week
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <span className="font-display font-bold text-sm text-white">{row.points} pts</span>

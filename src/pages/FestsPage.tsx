@@ -24,7 +24,7 @@ type DietFilter = 'all' | 'veg' | 'nonveg';
 const REMINDERS_KEY = 'canteen_queue_fest_reminders_v1';
 
 export const FestsPage: React.FC = () => {
-  const { addToCart, applyPromoCode, showToast } = useStore();
+  const { menu, addToCart, applyPromoCode, showToast } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -366,7 +366,12 @@ export const FestsPage: React.FC = () => {
           </GlassCard>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredDishes.map((dish) => (
+            {filteredDishes.map((dish) => {
+              const linkedMenu = dish.menuItemId
+                ? menu.find((m) => m.id === dish.menuItemId)
+                : undefined;
+              const dishImage = linkedMenu?.image || dish.image;
+              return (
               <GlassCard
                 key={dish.id}
                 tilt
@@ -375,7 +380,7 @@ export const FestsPage: React.FC = () => {
                 <div className="relative aspect-[16/10] overflow-hidden bg-[#0B0D16]">
                   {!failedImages[dish.id] ? (
                     <img
-                      src={dish.image}
+                      src={dishImage}
                       alt={dish.name}
                       loading="lazy"
                       onError={() => setFailedImages((p) => ({ ...p, [dish.id]: true }))}
@@ -470,7 +475,8 @@ export const FestsPage: React.FC = () => {
                   </div>
                 </div>
               </GlassCard>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

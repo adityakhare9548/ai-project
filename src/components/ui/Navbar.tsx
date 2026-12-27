@@ -89,7 +89,7 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <div className="font-display font-bold text-lg tracking-tight leading-none text-white">
-                CANTEEN <span className="text-[#FF7138]">QUEUE</span>
+                SMART<span className="text-[#FF7138]">Q</span>
               </div>
               <div className="text-[9px] uppercase tracking-[0.22em] text-slate-400 mt-0.5">
                 Smart Campus

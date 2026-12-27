@@ -75,7 +75,7 @@ export const FEST_EVENTS: FestEvent[] = [
         stall: 'Stall 01 • Bombay Street',
         badge: 'Carnival Special',
         image:
-          'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=900&q=80',
         menuItemId: 'm5',
       },
       {
@@ -124,7 +124,7 @@ export const FEST_EVENTS: FestEvent[] = [
         prepTime: 9,
         stall: 'Stall 06 • Wok Express',
         image:
-          'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=80',
         menuItemId: 'm18',
       },
       {
@@ -192,7 +192,7 @@ export const FEST_EVENTS: FestEvent[] = [
         prepTime: 3,
         stall: 'Counter B • Chai Tapri',
         image:
-          'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?auto=format&fit=crop&w=900&q=80',
         menuItemId: 'm13',
       },
       {
@@ -216,7 +216,7 @@ export const FEST_EVENTS: FestEvent[] = [
         prepTime: 4,
         stall: 'Counter A • Midnight Bowl',
         image:
-          'https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=900&q=80',
         menuItemId: 'm4',
       },
       {
