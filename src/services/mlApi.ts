@@ -88,6 +88,8 @@ export interface MlAnalyticsResponse {
   };
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 async function parseError(res: Response): Promise<string> {
   try {
     const data = await res.json();
@@ -100,13 +102,13 @@ async function parseError(res: Response): Promise<string> {
 }
 
 export async function fetchMlHealth(): Promise<{ status: string; model_trained: boolean; dataset_uploaded: boolean }> {
-  const res = await fetch('/api/health');
+  const res = await fetch(`${API_BASE}/api/health`);
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
 }
 
 export async function fetchDataset(role: string): Promise<{ uploaded: boolean; dataset: DatasetMeta | null }> {
-  const res = await fetch('/api/dataset', {
+  const res = await fetch(`${API_BASE}/api/dataset`, {
     headers: { 'X-User-Role': role },
   });
   if (!res.ok) throw new Error(await parseError(res));
@@ -119,7 +121,7 @@ export async function uploadDatasetCsv(
 ): Promise<{ ok: boolean; dataset: DatasetMeta }> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch('/api/dataset/upload', {
+  const res = await fetch(`${API_BASE}/api/dataset/upload`, {
     method: 'POST',
     headers: { 'X-User-Role': role },
     body: form,
@@ -132,7 +134,7 @@ export async function saveColumnMapping(
   mapping: Record<string, string>,
   role: string
 ): Promise<{ ok: boolean; dataset: DatasetMeta }> {
-  const res = await fetch('/api/dataset/mapping', {
+  const res = await fetch(`${API_BASE}/api/dataset/mapping`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -145,7 +147,7 @@ export async function saveColumnMapping(
 }
 
 export async function trainMlModel(role: string): Promise<{ ok: boolean; model: ModelStatus }> {
-  const res = await fetch('/api/model/train', {
+  const res = await fetch(`${API_BASE}/api/model/train`, {
     method: 'POST',
     headers: { 'X-User-Role': role },
   });
@@ -154,13 +156,13 @@ export async function trainMlModel(role: string): Promise<{ ok: boolean; model: 
 }
 
 export async function fetchModelStatus(): Promise<ModelStatus> {
-  const res = await fetch('/api/model/status');
+  const res = await fetch(`${API_BASE}/api/model/status`);
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
 }
 
 export async function fetchMlAnalytics(): Promise<MlAnalyticsResponse> {
-  const res = await fetch('/api/analytics');
+  const res = await fetch(`${API_BASE}/api/analytics`);
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();
 }
@@ -172,7 +174,7 @@ export async function predictQueueWait(input: {
   Time_of_Day: string;
   Queue_Type: string;
 }): Promise<PredictionResult> {
-  const res = await fetch('/api/predict', {
+  const res = await fetch(`${API_BASE}/api/predict`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
